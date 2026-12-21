@@ -22,11 +22,13 @@ const SHARE_IMAGES_DIR = path.resolve(DATA_DIR, "public_share_images");
 const MAX_PROMPT_LENGTH = 4000;
 const MAX_REFERENCE_FILES = 10;
 const MAX_REFERENCE_BYTES = 8 * 1024 * 1024;
-const MAX_CONCURRENT_JOBS_PER_VISITOR = 6;
+// 0 = unlimited (default). Set env vars to a positive number to re-enable a limit.
+const envLimit = (name: string) => Math.max(0, Math.floor(Number(process.env[name]) || 0));
+const MAX_CONCURRENT_JOBS_PER_VISITOR = envLimit("PUBLIC_MAX_JOBS_PER_VISITOR");
 const VISITOR_WINDOW_MS = 5 * 60 * 1000;
-const MAX_GENERATIONS_PER_VISITOR_WINDOW = 12;
+const MAX_GENERATIONS_PER_VISITOR_WINDOW = envLimit("PUBLIC_MAX_GENERATIONS_PER_VISITOR");
 const IP_WINDOW_MS = 10 * 60 * 1000;
-const MAX_GENERATIONS_PER_IP_WINDOW = 40;
+const MAX_GENERATIONS_PER_IP_WINDOW = envLimit("PUBLIC_MAX_GENERATIONS_PER_IP");
 
 export interface PublicShareConfig {
   token: string | null;
@@ -341,7 +343,7 @@ function pruneTimestamps(map: Map<string, number[]>, key: string, windowMs: numb
 
 export function checkPublicRateLimit(visitorId: string, ip: string): { ok: boolean; error?: string } {
   const vList = pruneTimestamps(visitorRateBuckets, visitorId, VISITOR_WINDOW_MS);
-  if (vList.length >= MAX_GENERATIONS_PER_VISITOR_WINDOW) {
+  if (MAX_GENERATIONS_PER_VISITOR_WINDOW > 0 && vList.length >= MAX_GENERATIONS_PER_VISITOR_WINDOW) {
     return {
       ok: false,
       error: "لقد تجاوزت الحد المسموح به مؤقتاً. يرجى الانتظار دقائق قليلة ثم المحاولة مجدداً.",
@@ -349,7 +351,7 @@ export function checkPublicRateLimit(visitorId: string, ip: string): { ok: boole
   }
   const safeIp = (ip || "unknown").slice(0, 64);
   const ipList = pruneTimestamps(ipRateBuckets, safeIp, IP_WINDOW_MS);
-  if (ipList.length >= MAX_GENERATIONS_PER_IP_WINDOW) {
+  if (MAX_GENERATIONS_PER_IP_WINDOW > 0 && ipList.length >= MAX_GENERATIONS_PER_IP_WINDOW) {
     return {
       ok: false,
       error: "تم الوصول إلى الحد الأقصى للطلبات من هذا الاتصال مؤقتاً. يرجى المحاولة لاحقاً.",
@@ -454,7 +456,7 @@ export function startPublicGeneration(input: {
       }
     }
   }
-  if (activeCount >= MAX_CONCURRENT_JOBS_PER_VISITOR) {
+  if (MAX_CONCURRENT_JOBS_PER_VISITOR > 0 && activeCount >= MAX_CONCURRENT_JOBS_PER_VISITOR) {
     throw new Error("لديك عمليات توليد قيد التنفيذ بالفعل. يرجى انتظار اكتمالها أولاً.");
   }
 
