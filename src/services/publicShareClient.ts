@@ -52,6 +52,7 @@ export interface PublicJob {
   id: string;
   status: "starting" | "generating" | "completed" | "partial" | "failed";
   statusMessage: string;
+  unavailable?: boolean;
   prompt: string;
   aspectRatio: string;
   referenceCount: number;
