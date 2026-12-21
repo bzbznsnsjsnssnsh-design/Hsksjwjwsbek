@@ -132,11 +132,32 @@ const DATA_DIR = process.env.APP_DATA_DIR
 const CONFIG_FILE = path.resolve(DATA_DIR, "gemini_canvas_config.json");
 const HISTORY_FILE = path.resolve(DATA_DIR, "gemini_canvas_history.json");
 const IMAGES_DIR = path.resolve(process.cwd(), "public", "manga_storage", "gemini_canvas_images");
+// Where cookies are written. Never under public/: that folder is served over HTTP.
 const COOKIE_PATHS = [
   path.resolve(DATA_DIR, "gemini_cookies.txt"),
+  path.resolve(process.cwd(), "data", "gemini_cookies.txt"),
   path.resolve(process.cwd(), "gemini_cookies.txt"),
-  path.resolve(process.cwd(), "public", "gemini_cookies.txt"),
 ];
+
+// Every place a cookie copy may exist (including older versions that wrote to public/).
+const ALL_COOKIE_PATHS = Array.from(
+  new Set([...COOKIE_PATHS, path.resolve(process.cwd(), "public", "gemini_cookies.txt")])
+);
+
+export function clearSavedGeminiCookies(): number {
+  let removed = 0;
+  for (const p of ALL_COOKIE_PATHS) {
+    try {
+      if (fs.existsSync(p)) {
+        fs.rmSync(p, { force: true });
+        removed += 1;
+      }
+    } catch {
+      // ignore: a path we cannot remove is reported by the status check afterwards
+    }
+  }
+  return removed;
+}
 
 const activeJobs = new Map<string, GeminiCanvasJob>();
 
@@ -228,8 +249,6 @@ export function readStoredGeminiCookiesRaw(): string {
       // Ignore read errors and check next path
     }
   }
-  const fromEnv = (process.env.GEMINI_COOKIES || "").trim();
-  if (fromEnv.length > 20) return fromEnv;
   return "";
 }
 
@@ -1835,14 +1854,26 @@ async function runCanvasGenerationJob(
     }
 
     // 6. Poll iframe for newly generated real data:image/* buffers (up to 150 seconds)
-    const maxWaitMs = 150_000;
+    // Wait for all six images. The hard cap is generous because Gemini can take well over
+    // 150s for a batch on a loaded server; we stop early if nothing new arrives for a while.
+    const hardCapMs = 360_000;
+    const firstImageDeadlineMs = 150_000;
+    const idleAfterImageMs = 90_000;
     const pollStart = Date.now();
+    let lastProgressAt = pollStart;
     let capturedCount = 0;
+    // Only save an image once it is fully decoded and unchanged across two polls, so a
+    // placeholder/partial render is never saved in place of the final image.
+    const pendingStable = new Map<string, number>();
 
-    while (Date.now() - pollStart < maxWaitMs && capturedCount < GEMINI_CANVAS_BATCH_SIZE) {
+    while (capturedCount < GEMINI_CANVAS_BATCH_SIZE) {
+      const now = Date.now();
+      if (now - pollStart >= hardCapMs) break;
+      if (capturedCount === 0 && now - pollStart >= firstImageDeadlineMs) break;
+      if (capturedCount > 0 && now - lastProgressAt >= idleAfterImageMs) break;
       await new Promise((r) => setTimeout(r, 700));
 
-      let currentImgs: Array<{ src: string; natW: number; natH: number }> = [];
+      let currentImgs: Array<{ src: string; natW: number; natH: number; complete: boolean }> = [];
       try {
         currentImgs = await frame.evaluate((knownKeys: string[]) => {
           const known = new Set(knownKeys);
@@ -1858,6 +1889,7 @@ async function runCanvasGenerationJob(
               src: img.getAttribute("src") || "",
               natW: img.naturalWidth || 0,
               natH: img.naturalHeight || 0,
+              complete: (img as HTMLImageElement).complete,
             }))
             .filter((item) => item.src.startsWith("data:image/") && item.src.length > 10_000)
             // Skip images already captured so we don't ship megabytes of base64 on every poll
@@ -1867,11 +1899,21 @@ async function runCanvasGenerationJob(
         continue;
       }
 
+      const presentSigs = new Set(currentImgs.map((i) => makeImgSignature(i.src)));
+      for (const k of Array.from(pendingStable.keys())) {
+        if (!presentSigs.has(k)) pendingStable.delete(k);
+      }
       for (const item of currentImgs) {
         if (capturedCount >= GEMINI_CANVAS_BATCH_SIZE) break;
         const sig = makeImgSignature(item.src);
         if (seenSignatures.has(sig)) continue;
+        if (!item.complete || item.natW < 64 || item.natH < 64) continue;
+        const stableCount = (pendingStable.get(sig) || 0) + 1;
+        pendingStable.set(sig, stableCount);
+        if (stableCount < 2) continue;
         seenSignatures.add(sig);
+        pendingStable.delete(sig);
+        lastProgressAt = Date.now();
         seenKeys.add(`${item.src.length}:${item.src.slice(0, 200)}`);
 
         const slotIndex = capturedCount + 1;
@@ -1942,6 +1984,7 @@ async function runCanvasGenerationJob(
             slot.sizeBytes = sizeBytes;
           }
           capturedCount += 1;
+          lastProgressAt = Date.now();
           updateJob(job, {
             completedCount: capturedCount,
             statusMessage: publicScope

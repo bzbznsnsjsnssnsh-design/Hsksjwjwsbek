@@ -688,7 +688,7 @@ export default function PublicImagesView({ shareToken }: PublicImagesViewProps) 
               <p className="text-xs sm:text-sm font-bold text-slate-200">
                 اضغط لاختيار ملفات أو اسحبها هنا
               </p>
-              <p className="text-[11px] text-slate-500">يدعم جميع أنواع الملفات (حتى 8MB للملف)</p>
+              <p className="text-[11px] text-slate-500">يدعم جميع أنواع الملفات</p>
             </div>
 
             {references.length > 0 && (
