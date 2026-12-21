@@ -22,11 +22,11 @@ const SHARE_IMAGES_DIR = path.resolve(DATA_DIR, "public_share_images");
 const MAX_PROMPT_LENGTH = 4000;
 const MAX_REFERENCE_FILES = 10;
 const MAX_REFERENCE_BYTES = 8 * 1024 * 1024;
-const MAX_CONCURRENT_JOBS_PER_VISITOR = 2;
+const MAX_CONCURRENT_JOBS_PER_VISITOR = 6;
 const VISITOR_WINDOW_MS = 5 * 60 * 1000;
-const MAX_GENERATIONS_PER_VISITOR_WINDOW = 5;
+const MAX_GENERATIONS_PER_VISITOR_WINDOW = 12;
 const IP_WINDOW_MS = 10 * 60 * 1000;
-const MAX_GENERATIONS_PER_IP_WINDOW = 12;
+const MAX_GENERATIONS_PER_IP_WINDOW = 40;
 
 export interface PublicShareConfig {
   token: string | null;

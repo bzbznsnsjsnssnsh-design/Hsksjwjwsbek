@@ -1638,7 +1638,7 @@ export function startCanvasGenerationJob(input: {
 // Public visitors share one Gemini account and one machine: each generation opens a headless
 // browser, so only a few run at once and the rest wait in line (with their position shown)
 // instead of failing.
-const PUBLIC_MAX_CONCURRENT_JOBS = Math.max(1, Number(process.env.PUBLIC_MAX_CONCURRENT_JOBS) || 2);
+const PUBLIC_MAX_CONCURRENT_JOBS = Math.max(1, Number(process.env.PUBLIC_MAX_CONCURRENT_JOBS) || 1);
 const PUBLIC_MAX_QUEUE = Math.max(1, Number(process.env.PUBLIC_MAX_QUEUE) || 300);
 let publicRunningJobs = 0;
 const publicWaitingJobs: Array<{ job: GeminiCanvasJob; start: () => Promise<void> }> = [];
