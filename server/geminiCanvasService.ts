@@ -223,6 +223,8 @@ export function readStoredGeminiCookiesRaw(): string {
       // Ignore read errors and check next path
     }
   }
+  const fromEnv = (process.env.GEMINI_COOKIES || "").trim();
+  if (fromEnv.length > 20) return fromEnv;
   return "";
 }
 
@@ -1536,6 +1538,16 @@ export function startCanvasGenerationJob(input: {
   const cfg = getCanvasConfig();
   const shareUrl = input.shareUrl ? validateShareUrl(input.shareUrl) : cfg.shareUrl;
   const cookiesRaw = input.cookies?.trim() || readStoredGeminiCookiesRaw();
+
+  // The owner's browser sends its cookies with each request. Keep a server-side copy
+  // so public share visitors (who send none) can generate too, even after a redeploy.
+  if (!input.publicScope && input.cookies?.trim() && input.cookies.trim() !== readStoredGeminiCookiesRaw()) {
+    try {
+      saveSyncedGeminiCookies(input.cookies);
+    } catch {
+      // invalid cookies are reported by the generation flow itself
+    }
+  }
 
   if (!cookiesRaw) {
     throw new Error(
