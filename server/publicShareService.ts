@@ -10,7 +10,9 @@ import {
   type ReferenceImageInput,
 } from "./geminiCanvasService.ts";
 
-const DATA_DIR = path.resolve(process.cwd(), "data");
+const DATA_DIR = process.env.APP_DATA_DIR
+  ? path.resolve(process.env.APP_DATA_DIR)
+  : path.resolve(process.cwd(), "data");
 const SHARE_CONFIG_FILE = path.resolve(DATA_DIR, "public_share_config.json");
 const SHARE_GALLERY_FILE = path.resolve(DATA_DIR, "public_share_gallery.json");
 const SHARE_IMAGES_DIR = path.resolve(DATA_DIR, "public_share_images");

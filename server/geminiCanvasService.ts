@@ -121,7 +121,9 @@ export interface PublicScopeOptions {
   onImageSaved: (payload: PublicScopeImagePayload) => { imageUrl: string; historyItemId: string };
 }
 
-const DATA_DIR = path.resolve(process.cwd(), "data");
+const DATA_DIR = process.env.APP_DATA_DIR
+  ? path.resolve(process.env.APP_DATA_DIR)
+  : path.resolve(process.cwd(), "data");
 const CONFIG_FILE = path.resolve(DATA_DIR, "gemini_canvas_config.json");
 const HISTORY_FILE = path.resolve(DATA_DIR, "gemini_canvas_history.json");
 const IMAGES_DIR = path.resolve(process.cwd(), "public", "manga_storage", "gemini_canvas_images");
