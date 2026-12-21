@@ -6,6 +6,7 @@ import {
   GEMINI_CANVAS_BATCH_SIZE,
   getCanvasJob,
   getCookiesSummary,
+  PUBLIC_TOOL_UNAVAILABLE_MESSAGE,
   startCanvasGenerationJob,
   type GeminiCanvasJob,
   type ReferenceImageInput,
@@ -69,6 +70,7 @@ export interface SanitizedPublicJob {
   id: string;
   status: "starting" | "generating" | "completed" | "partial" | "failed";
   statusMessage: string;
+  unavailable?: boolean;
   prompt: string;
   aspectRatio: string;
   referenceCount: number;
@@ -386,6 +388,9 @@ function sanitizeJobForPublic(job: GeminiCanvasJob): SanitizedPublicJob {
   } else if (job.status === "partial") {
     publicStatus = "partial";
     statusMessage = `اكتمل توليد ${job.completedCount} من ${GEMINI_CANVAS_BATCH_SIZE} صور.`;
+  } else if (job.unavailable) {
+    publicStatus = "failed";
+    statusMessage = PUBLIC_TOOL_UNAVAILABLE_MESSAGE;
   } else {
     publicStatus = "failed";
     statusMessage = "تعذر إكمال توليد الصور حالياً. يرجى المحاولة مرة أخرى.";
@@ -395,6 +400,7 @@ function sanitizeJobForPublic(job: GeminiCanvasJob): SanitizedPublicJob {
     id: job.id,
     status: publicStatus,
     statusMessage,
+    ...(job.unavailable ? { unavailable: true } : {}),
     prompt: job.prompt,
     aspectRatio: job.aspectRatio,
     referenceCount: job.referenceCount,

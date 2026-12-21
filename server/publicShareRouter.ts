@@ -325,7 +325,8 @@ publicShareRouter.get(
         error: "الصورة غير متاحة.",
       });
     }
-    res.setHeader("Cache-Control", "private, no-store");
+    // File names are unique and never rewritten, so the browser can cache them
+    res.setHeader("Cache-Control", "private, max-age=31536000, immutable");
     const ext = path.extname(filePath).toLowerCase();
     if (ext === ".png") res.type("image/png");
     else if (ext === ".webp") res.type("image/webp");

@@ -378,7 +378,7 @@ export default function PublicImagesView({ shareToken }: PublicImagesViewProps) 
             setErrorBanner(err?.message || "انقطع الاتصال أثناء متابعة الطلب.");
           }
         }
-      }, 2200);
+      }, 1000);
     },
     [shareToken, stopPolling, loadHistory, markDisabled]
   );
@@ -841,6 +841,7 @@ export default function PublicImagesView({ shareToken }: PublicImagesViewProps) 
                           <img
                             src={slot.imageUrl}
                             alt={`صورة ${slot.slotIndex + 1}`}
+                            decoding="async"
                             className="w-full h-auto max-h-[70vh] sm:max-h-[520px] object-contain rounded-xl"
                           />
                         </div>

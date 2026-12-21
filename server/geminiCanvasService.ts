@@ -75,6 +75,9 @@ export interface GeminiCanvasJobSlot {
   error?: string;
 }
 
+export const PUBLIC_TOOL_UNAVAILABLE_MESSAGE =
+  "هذه الأداة غير متاحة حالياً. يُرجى التواصل مع صاحب الموقع ليقوم بتفعيل المتطلبات اللازمة لتشغيل الأداة حتى تتمكن من استخدامها.";
+
 export interface GeminiCanvasJob {
   id: string;
   status: "starting" | "loading_tool" | "uploading_refs" | "generating" | "completed" | "partial" | "failed";
@@ -89,6 +92,8 @@ export interface GeminiCanvasJob {
   failedCount: number;
   costUsd: number;
   error?: string;
+  /** Set when the job failed because the owner's Gemini cookies are missing, expired or not working. */
+  unavailable?: boolean;
   startedAt: string;
   updatedAt: string;
   finishedAt?: string;
@@ -1552,7 +1557,7 @@ export function startCanvasGenerationJob(input: {
   if (!cookiesRaw) {
     throw new Error(
       input.publicScope
-        ? "الخدمة غير جاهزة حالياً. يرجى المحاولة لاحقاً."
+        ? PUBLIC_TOOL_UNAVAILABLE_MESSAGE
         : "لا توجد كوكيز Gemini محفوظة. يرجى إضافتها من صفحة الإعدادات أولاً."
     );
   }
@@ -1626,14 +1631,21 @@ async function runCanvasGenerationJob(
     });
 
     const page = await openAndNavigateWithRetry(browserRef, cookiesRaw, job.shareUrl, 45_000);
-    await new Promise((r) => setTimeout(r, 3000));
+    await new Promise((r) => setTimeout(r, 1500));
 
     const account = await extractAccountStatus(page);
     if (account.hasSignInButton && !account.loggedIn) {
+      job.unavailable = true;
       throw new Error("انتهت صلاحية كوكيز Gemini أو تم تسجيل الخروج. يرجى تحديث الكوكيز من الإعدادات.");
     }
 
-    const frame = await findToolIframe(page, 40_000);
+    let frame: Awaited<ReturnType<typeof findToolIframe>>;
+    try {
+      frame = await findToolIframe(page, 40_000);
+    } catch (iframeErr) {
+      job.unavailable = true;
+      throw iframeErr;
+    }
 
     // 1. Upload reference images using the tool's exact two-step flow:
     //    Step A: Stage files into #fileInput -> populates state.pendingFiles
@@ -1792,6 +1804,7 @@ async function runCanvasGenerationJob(
         .filter((src) => src.startsWith("data:image/"));
     });
     const seenSignatures = new Set(baselineImgs.map((src) => makeImgSignature(src)));
+    const seenKeys = new Set(baselineImgs.map((src) => `${src.length}:${src.slice(0, 200)}`));
 
     // 5. Click the Generate 6 images button
     updateJob(job, {
@@ -1827,11 +1840,12 @@ async function runCanvasGenerationJob(
     let capturedCount = 0;
 
     while (Date.now() - pollStart < maxWaitMs && capturedCount < GEMINI_CANVAS_BATCH_SIZE) {
-      await new Promise((r) => setTimeout(r, 2000));
+      await new Promise((r) => setTimeout(r, 700));
 
       let currentImgs: Array<{ src: string; natW: number; natH: number }> = [];
       try {
-        currentImgs = await frame.evaluate(() => {
+        currentImgs = await frame.evaluate((knownKeys: string[]) => {
+          const known = new Set(knownKeys);
           const batchImgs = Array.from(document.querySelectorAll("#batchGrid img"));
           const candidates =
             batchImgs.length > 0
@@ -1845,8 +1859,10 @@ async function runCanvasGenerationJob(
               natW: img.naturalWidth || 0,
               natH: img.naturalHeight || 0,
             }))
-            .filter((item) => item.src.startsWith("data:image/") && item.src.length > 10_000);
-        });
+            .filter((item) => item.src.startsWith("data:image/") && item.src.length > 10_000)
+            // Skip images already captured so we don't ship megabytes of base64 on every poll
+            .filter((item) => !known.has(`${item.src.length}:${item.src.slice(0, 200)}`));
+        }, Array.from(seenKeys));
       } catch {
         continue;
       }
@@ -1856,6 +1872,7 @@ async function runCanvasGenerationJob(
         const sig = makeImgSignature(item.src);
         if (seenSignatures.has(sig)) continue;
         seenSignatures.add(sig);
+        seenKeys.add(`${item.src.length}:${item.src.slice(0, 200)}`);
 
         const slotIndex = capturedCount + 1;
         try {
