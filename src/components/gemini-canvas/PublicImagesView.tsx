@@ -113,6 +113,24 @@ function readFileAsDataUrl(file: File): Promise<string> {
   });
 }
 
+const visitorStorageKey = (token: string) => `public-share-visitor:${token}`;
+
+function readStoredVisitor(token: string): string {
+  try {
+    return window.localStorage.getItem(visitorStorageKey(token)) || "";
+  } catch {
+    return "";
+  }
+}
+
+function storeVisitor(token: string, id: string): void {
+  try {
+    window.localStorage.setItem(visitorStorageKey(token), id);
+  } catch {
+    // storage unavailable (private mode); session stays in memory only
+  }
+}
+
 export default function PublicImagesView({ shareToken }: PublicImagesViewProps) {
   const [linkState, setLinkState] = useState<"checking" | "active" | "disabled">("checking");
   const [disabledMessage, setDisabledMessage] = useState<string>(DISABLED_LINK_MESSAGE);
@@ -200,10 +218,11 @@ export default function PublicImagesView({ shareToken }: PublicImagesViewProps) 
         }
         const sessionRes = await initPublicVisitorSession(
           shareToken,
-          visitorSessionRef.current || undefined
+          visitorSessionRef.current || readStoredVisitor(shareToken) || undefined
         );
         if (cancelled) return;
         visitorSessionRef.current = sessionRes.visitorSession;
+        storeVisitor(shareToken, sessionRes.visitorSession);
         setLinkState("active");
         await loadHistory(sessionRes.visitorSession);
       } catch (err: any) {
@@ -377,6 +396,7 @@ export default function PublicImagesView({ shareToken }: PublicImagesViewProps) 
         const s = await initPublicVisitorSession(shareToken);
         sessionId = s.visitorSession;
         visitorSessionRef.current = sessionId;
+        storeVisitor(shareToken, sessionId);
       } catch (err: any) {
         if (err instanceof ShareHttpError && err.status === 403) {
           markDisabled(err.message);
