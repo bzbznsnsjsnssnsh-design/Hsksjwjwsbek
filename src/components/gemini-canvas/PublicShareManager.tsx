@@ -20,6 +20,7 @@ import {
   createShareLink,
   deleteShareLink,
   fetchShareLinkInfo,
+  syncOwnerCookiesToServer,
   regenerateShareLink,
   toggleShareLink,
   type OwnerShareLinkInfo,
@@ -55,6 +56,7 @@ export default function PublicShareManager({ onClose }: PublicShareManagerProps)
     setIsLoading(true);
     setError(null);
     try {
+      await syncOwnerCookiesToServer();
       const res = await fetchShareLinkInfo();
       setInfo(res.shareLink);
     } catch (err: any) {
@@ -99,6 +101,7 @@ export default function PublicShareManager({ onClose }: PublicShareManagerProps)
     setError(null);
     setNotice(null);
     try {
+      await syncOwnerCookiesToServer();
       const res = await createShareLink();
       setInfo(res.shareLink);
       setNotice(res.message || "تم إنشاء الرابط العام بنجاح.");
@@ -214,6 +217,15 @@ export default function PublicShareManager({ onClose }: PublicShareManagerProps)
             <div className="flex items-start gap-2.5 rounded-xl border border-red-500/40 bg-red-950/30 px-4 py-3 text-xs sm:text-sm text-red-200">
               <AlertCircle className="h-4 w-4 text-red-400 shrink-0 mt-0.5" />
               <span className="flex-1">{error}</span>
+            </div>
+          )}
+
+          {info?.hasLink && info.cookiesReady === false && (
+            <div className="flex items-start gap-2.5 rounded-xl border border-amber-500/40 bg-amber-950/30 px-4 py-3 text-xs sm:text-sm text-amber-200">
+              <AlertCircle className="h-4 w-4 text-amber-400 shrink-0 mt-0.5" />
+              <span className="flex-1">
+                لا توجد كوكيز Gemini محفوظة على الخادم، فلن يستطيع الزوار توليد الصور. أضف الكوكيز من الإعدادات ثم أعد فتح هذه النافذة.
+              </span>
             </div>
           )}
 

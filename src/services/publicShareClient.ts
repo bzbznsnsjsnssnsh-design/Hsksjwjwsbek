@@ -14,6 +14,7 @@ export interface OwnerShareLinkInfo {
   totalGenerations: number;
   totalImages: number;
   activeVisitorJobs: number;
+  cookiesReady?: boolean;
 }
 
 export interface OwnerShareLinkResponse {
@@ -157,6 +158,29 @@ export function fetchShareLinkInfo(): Promise<OwnerShareLinkResponse> {
     "تعذر تحميل بيانات الرابط العام.",
     1
   );
+}
+
+export async function syncOwnerCookiesToServer(): Promise<void> {
+  let cookies = "";
+  try {
+    cookies = (window.localStorage.getItem("gemini_cookies") || "").trim();
+  } catch {
+    return;
+  }
+  if (!cookies) return;
+  try {
+    await safeFetchJson(
+      `${OWNER_BASE}/sync-cookies`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ cookies }),
+      },
+      "تعذر حفظ الكوكيز على الخادم."
+    );
+  } catch {
+    // reported through cookiesReady in the link info
+  }
 }
 
 export function createShareLink(): Promise<OwnerShareLinkResponse> {
