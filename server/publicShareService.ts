@@ -370,7 +370,10 @@ function sanitizeJobForPublic(job: GeminiCanvasJob): SanitizedPublicJob {
   let publicStatus: SanitizedPublicJob["status"] = "generating";
   let statusMessage = "جاري الحصول على الصور...";
 
-  if (job.status === "starting" || job.status === "loading_tool") {
+  if (job.status === "starting" && job.queuePosition && job.queuePosition > 0) {
+    publicStatus = "starting";
+    statusMessage = `طلبك في قائمة الانتظار — رقمك ${job.queuePosition}. ستبدأ الصور تلقائياً عند دورك، لا تغلق الصفحة.`;
+  } else if (job.status === "starting" || job.status === "loading_tool") {
     publicStatus = "starting";
     statusMessage = "جاري التحضير...";
   } else if (job.status === "uploading_refs") {

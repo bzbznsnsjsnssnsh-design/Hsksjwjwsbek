@@ -92,6 +92,8 @@ export interface GeminiCanvasJob {
   failedCount: number;
   costUsd: number;
   error?: string;
+  /** 1-based place in the public waiting line; undefined once the job is running. */
+  queuePosition?: number;
   /** Set when the job failed because the owner's Gemini cookies are missing, expired or not working. */
   unavailable?: boolean;
   startedAt: string;
@@ -1581,6 +1583,10 @@ export function startCanvasGenerationJob(input: {
     );
   }
 
+  if (input.publicScope) {
+    assertPublicQueueHasRoom();
+  }
+
   const refs = Array.isArray(input.referenceImages) ? input.referenceImages : [];
   const jobId = crypto.randomBytes(8).toString("hex");
   const now = new Date().toISOString();
@@ -1620,9 +1626,81 @@ export function startCanvasGenerationJob(input: {
   }
 
   // Run generation asynchronously
-  void runCanvasGenerationJob(job, refs, cookiesRaw, input.publicScope);
+  if (input.publicScope) {
+    enqueuePublicJob(job, () => runCanvasGenerationJob(job, refs, cookiesRaw, input.publicScope));
+  } else {
+    void runCanvasGenerationJob(job, refs, cookiesRaw, input.publicScope);
+  }
 
   return job;
+}
+
+// Public visitors share one Gemini account and one machine: each generation opens a headless
+// browser, so only a few run at once and the rest wait in line (with their position shown)
+// instead of failing.
+const PUBLIC_MAX_CONCURRENT_JOBS = Math.max(1, Number(process.env.PUBLIC_MAX_CONCURRENT_JOBS) || 2);
+const PUBLIC_MAX_QUEUE = Math.max(1, Number(process.env.PUBLIC_MAX_QUEUE) || 300);
+let publicRunningJobs = 0;
+const publicWaitingJobs: Array<{ job: GeminiCanvasJob; start: () => Promise<void> }> = [];
+
+export function getPublicQueueState(): { running: number; waiting: number; maxQueue: number } {
+  return { running: publicRunningJobs, waiting: publicWaitingJobs.length, maxQueue: PUBLIC_MAX_QUEUE };
+}
+
+function assertPublicQueueHasRoom(): void {
+  if (publicWaitingJobs.length >= PUBLIC_MAX_QUEUE) {
+    throw new Error(
+      "الضغط على الأداة مرتفع جداً الآن والحد الأقصى لقائمة الانتظار ممتلئ. يرجى المحاولة بعد دقائق قليلة."
+    );
+  }
+}
+
+function refreshPublicQueuePositions(): void {
+  publicWaitingJobs.forEach((entry, index) => {
+    entry.job.queuePosition = index + 1;
+    entry.job.updatedAt = new Date().toISOString();
+  });
+}
+
+function pumpPublicQueue(): void {
+  while (publicRunningJobs < PUBLIC_MAX_CONCURRENT_JOBS && publicWaitingJobs.length > 0) {
+    const entry = publicWaitingJobs.shift()!;
+    entry.job.queuePosition = undefined;
+    publicRunningJobs += 1;
+    entry.start()
+      .catch(() => {})
+      .finally(() => {
+        publicRunningJobs -= 1;
+        // Broken/expired cookies affect everyone: fail the whole line at once instead of
+        // making each waiting visitor wait for a turn that cannot succeed.
+        if (entry.job.unavailable) {
+          const now = new Date().toISOString();
+          for (const waiting of publicWaitingJobs.splice(0)) {
+            waiting.job.unavailable = true;
+            waiting.job.queuePosition = undefined;
+            for (const slot of waiting.job.slots) {
+              slot.status = "failed";
+              slot.error = entry.job.error;
+            }
+            Object.assign(waiting.job, {
+              status: "failed",
+              failedCount: GEMINI_CANVAS_BATCH_SIZE,
+              error: entry.job.error,
+              statusMessage: entry.job.error || "",
+              finishedAt: now,
+              updatedAt: now,
+            });
+          }
+        }
+        pumpPublicQueue();
+      });
+  }
+  refreshPublicQueuePositions();
+}
+
+function enqueuePublicJob(job: GeminiCanvasJob, start: () => Promise<void>): void {
+  publicWaitingJobs.push({ job, start });
+  pumpPublicQueue();
 }
 
 function updateJob(job: GeminiCanvasJob, patch: Partial<GeminiCanvasJob>): void {
