@@ -81,7 +81,7 @@ import { proactiveCoCreatorRouter } from "./server/proactiveCoCreatorRouter.ts";
 import { proactiveBrowserManager } from "./server/proactiveBrowserManager.ts";
 import { geminiCanvasRouter } from "./server/geminiCanvasRouter.ts";
 import { publicShareOwnerRouter, publicShareRouter } from "./server/publicShareRouter.ts";
-import { saveSyncedGeminiCookies } from "./server/geminiCanvasService.ts";
+import { saveSyncedGeminiCookies, clearSavedGeminiCookies, getCookiesSummary } from "./server/geminiCanvasService.ts";
 import { WebSocketServer } from "ws";
 import { GemgenController, BrowserSession } from "./gemgen/index.ts";
 import axios from "axios";
@@ -4946,6 +4946,24 @@ function splitTextIntoChunks(text: string, maxLength: number = 280): string[] {
 }
 
 
+
+// Remove every saved copy of the Gemini cookies (settings "delete" button)
+app.delete("/api/manga/save-cookies", (_req, res) => {
+  try {
+    const removed = clearSavedGeminiCookies();
+    try {
+      geminiCookieClients.clear();
+    } catch (_) {}
+    return res.json({
+      success: true,
+      removed,
+      cookies: getCookiesSummary(),
+      message: "تم حذف الكوكيز من الخادم.",
+    });
+  } catch (err: any) {
+    return res.status(500).json({ success: false, error: err?.message || String(err) });
+  }
+});
 
 // 9.5 Save Gemini Cookies persistently to disk and memory
 app.post("/api/manga/save-cookies", async (req, res) => {

@@ -360,12 +360,24 @@ export default function SettingsPage({ initialSection }: SettingsPageProps = {})
     }
   };
 
-  const handleDelete = () => {
+  const handleDelete = async () => {
     localStorage.removeItem("gemini_cookies");
     localStorage.removeItem("gemini_cookies_encoded");
     localStorage.removeItem("gemini_cookies_status");
     setCookies("");
     setTestResult(null);
+    // Also remove the server-side copy, otherwise generation keeps using it
+    try {
+      const response = await fetch("/api/manga/save-cookies", { method: "DELETE" });
+      const data = await response.json().catch(() => null);
+      setTestResult(
+        response.ok && data?.success
+          ? { success: true, message: "✓ تم حذف الكوكيز من المتصفح ومن الخادم." }
+          : { success: false, message: data?.error || "تعذر حذف الكوكيز من الخادم." }
+      );
+    } catch {
+      setTestResult({ success: false, message: "تم الحذف من المتصفح فقط، تعذر الاتصال بالخادم لحذف النسخة المحفوظة." });
+    }
   };
 
   const handleTest = async () => {
