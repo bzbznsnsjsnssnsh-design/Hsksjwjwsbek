@@ -1,0 +1,225 @@
+{
+  "analyzedAt": "2026-10-27T22:48:33.252Z",
+  "pageUrl": "https://aistudio.google.com/apps/bundled/proactive_co_creator?showPreview=true&fullscreenApplet=true&showAssistant=true",
+  "pageTitle": "Proactive Co-Creator | Google AI Studio",
+  "totalFrames": 2,
+  "frames": [
+    {
+      "index": 0,
+      "url": "https://aistudio.google.com/apps/bundled/proactive_co_creator?showPreview=true&fullscreenApplet=true&showAssistant=true",
+      "name": "",
+      "evaluation": {
+        "bodyText": "An updated flow for using Gemini in your apps\nWe've improved how AI Studio Build manages your Gemini API usage. Your API key is now attached automatically to your apps. You can view or manage your key in the Secrets panel.\nUsage and costs\nWhen sharing your apps with others, API calls count toward your usage limits. If you use paid models, costs may apply. We'll give you a heads-up during setup and before you share if your app could incur costs.\nSkip\nNext\n\nGoogle AI Studio uses cookies from Googl",
+        "inputsCount": 7,
+        "buttonsCount": 64,
+        "imagesCount": 8,
+        "interactiveElements": [
+          {
+            "text": "",
+            "ariaLabel": "Go to step 1",
+            "title": null,
+            "tag": "BUTTON",
+            "disabled": false
+          },
+          {
+            "text": "",
+            "ariaLabel": "Go to step 2",
+            "title": null,
+            "tag": "BUTTON",
+            "disabled": false
+          },
+          {
+            "text": "Skip",
+            "ariaLabel": null,
+            "title": null,
+            "tag": "BUTTON",
+            "disabled": false
+          },
+          {
+            "text": "Next",
+            "ariaLabel": null,
+            "title": null,
+            "tag": "BUTTON",
+            "disabled": false
+          },
+          {
+            "text": "OK, got it",
+            "ariaLabel": null,
+            "title": null,
+            "tag": "BUTTON",
+            "disabled": false
+          },
+          {
+            "text": "Skip to main content",
+            "ariaLabel": null,
+            "title": null,
+            "tag": "BUTTON",
+            "disabled": false
+          },
+          {
+            "text": "arrow_split Remix",
+            "ariaLabel": "Copy app",
+            "title": null,
+            "tag": "BUTTON",
+            "disabled": false
+          },
+          {
+            "text": "Share",
+            "ariaLabel": "Open sharing settings",
+            "title": null,
+            "tag": "BUTTON",
+            "disabled": false
+          },
+          {
+            "text": "sports_esports Create a game Build playable 2D and",
+            "ariaLabel": null,
+            "title": null,
+            "tag": "DIV",
+            "disabled": false
+          },
+          {
+            "text": "video_library Analyze video content Help users fin",
+            "ariaLabel": null,
+            "title": null,
+            "tag": "DIV",
+            "disabled": false
+          },
+          {
+            "text": "speech_to_text Transcribe audio Add a feature to p",
+            "ariaLabel": null,
+            "title": null,
+            "tag": "DIV",
+            "disabled": false
+          },
+          {
+            "text": "arrow_back",
+            "ariaLabel": "Previous suggestion",
+            "title": null,
+            "tag": "BUTTON",
+            "disabled": false
+          },
+          {
+            "text": "arrow_forward",
+            "ariaLabel": "Next suggestion",
+            "title": null,
+            "tag": "BUTTON",
+            "disabled": false
+          },
+          {
+            "text": "add_circle",
+            "ariaLabel": "Insert files (text, images, audio, video) into your prompt.",
+            "title": null,
+            "tag": "BUTTON",
+            "disabled": false
+          },
+          {
+            "text": "Default keyboard_arrow_down",
+            "ariaLabel": null,
+            "title": null,
+            "tag": "BUTTON",
+            "disabled": false
+          },
+          {
+            "text": "mic",
+            "ariaLabel": "Speech to text",
+            "title": null,
+            "tag": "BUTTON",
+            "disabled": false
+          },
+          {
+            "text": "arrow_split Remix",
+            "ariaLabel": "",
+            "title": null,
+            "tag": "BUTTON",
+            "disabled": false
+          },
+          {
+            "text": "visibilityPreview",
+            "ariaLabel": "Preview",
+            "title": null,
+            "tag": "BUTTON",
+            "disabled": false
+          },
+          {
+            "text": "codeCode",
+            "ariaLabel": "Code",
+            "title": null,
+            "tag": "BUTTON",
+            "disabled": false
+          },
+          {
+            "text": "folder_openArtifacts",
+            "ariaLabel": "Artifacts",
+            "title": null,
+            "tag": "BUTTON",
+            "disabled": false
+          }
+        ],
+        "inputElements": [
+          {
+            "tag": "TEXTAREA",
+            "type": "textarea",
+            "placeholder": "Make changes, add new features, ask for anything",
+            "ariaLabel": null,
+            "valueLength": 0
+          },
+          {
+            "tag": "INPUT",
+            "type": "text",
+            "placeholder": null,
+            "ariaLabel": null,
+            "valueLength": 0
+          },
+          {
+            "tag": "INPUT",
+            "type": "file",
+            "placeholder": null,
+            "ariaLabel": null,
+            "valueLength": 0
+          },
+          {
+            "tag": "INPUT",
+            "type": "file",
+            "placeholder": null,
+            "ariaLabel": null,
+            "valueLength": 0
+          },
+          {
+            "tag": "INPUT",
+            "type": "file",
+            "placeholder": null,
+            "ariaLabel": null,
+            "valueLength": 0
+          },
+          {
+            "tag": "INPUT",
+            "type": "search",
+            "placeholder": "Search in files",
+            "ariaLabel": "Search in files",
+            "valueLength": 0
+          },
+          {
+            "tag": "TEXTAREA",
+            "type": "textarea",
+            "placeholder": null,
+            "ariaLabel": "Editor content",
+            "valueLength": 0
+          }
+        ]
+      }
+    },
+    {
+      "index": 1,
+      "url": "https://aistudio.google.com/app/_/bscframe",
+      "name": "",
+      "evaluation": {
+        "bodyText": "",
+        "inputsCount": 0,
+        "buttonsCount": 0,
+        "imagesCount": 0,
+        "interactiveElements": [],
+        "inputElements": []
+      }
+    }
+  ]
+}

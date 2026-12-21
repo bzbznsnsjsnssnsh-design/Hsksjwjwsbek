@@ -1,0 +1,557 @@
+{
+  "study_metadata": {
+    "target_app": "Google AI Studio: Proactive Co-Creator",
+    "authoritative_url": "https://aistudio.google.com/apps/bundled/proactive_co_creator?showPreview=true&fullscreenApplet=true",
+    "study_date": "2026-10-27T07:30:00.000Z",
+    "environment": "Chromium 148.0.7778.97 on Linux x86_64",
+    "persistent_profile_path": "/app/applet/data/google_persistent_profile",
+    "total_components_cataloged": 18
+  },
+  "components": [
+    {
+      "id": "CMP-AUTH-001",
+      "name_ar": "حقل إدخال البريد الإلكتروني أو الهاتف",
+      "name_en": "Google Account Identifier Input",
+      "location": "accounts.google.com/v3/signin/identifier",
+      "type": "text_input",
+      "label": "Email or phone",
+      "role": "textbox",
+      "visibility_condition": "When session is in SIGN_IN_REQUIRED state",
+      "inputs": ["email_address", "phone_number"],
+      "action": "User enters Google email or phone and presses Enter or clicks Next",
+      "expected_result": "Page advances to password challenge screen or 2FA",
+      "observed_result": "If email is duplicated or invalid, renders 'Enter a valid email or phone number'; advances cleanly with valid email",
+      "state_transitions": {
+        "from": "SIGN_IN_REQUIRED",
+        "to": "CHALLENGE_PASSWORD_OR_2FA"
+      },
+      "stable_selectors": [
+        "#identifierId",
+        "input[type=\"email\"]",
+        "input[name=\"identifier\"]"
+      ],
+      "fallback_selectors": [
+        "input.whsOnd[aria-label=\"Email or phone\"]",
+        "input[type=\"text\"]:first-of-type"
+      ],
+      "error_states": [
+        "Enter a valid email or phone number",
+        "Couldn't find your Google Account"
+      ],
+      "verification_level": "VERIFIED"
+    },
+    {
+      "id": "CMP-AUTH-002",
+      "name_ar": "زر التالي لمصادقة الحساب",
+      "name_en": "Identifier Submit Next Button",
+      "location": "accounts.google.com/v3/signin/identifier",
+      "type": "button",
+      "label": "Next / التالي",
+      "role": "button",
+      "visibility_condition": "Visible below the identifier field",
+      "inputs": [],
+      "action": "Validates and submits the identifier form to Google auth endpoints",
+      "expected_result": "Loads the password step or shows validation error inline",
+      "observed_result": "Submits form via AJAX, shows loading spinner, transitions to next step",
+      "state_transitions": {
+        "from": "SIGN_IN_REQUIRED",
+        "to": "PASSWORD_VERIFICATION"
+      },
+      "stable_selectors": [
+        "#identifierNext button",
+        "button:has-text(\"Next\")",
+        "button:has-text(\"التالي\")"
+      ],
+      "fallback_selectors": [
+        "#identifierNext",
+        "div[data-primary-action-label] button"
+      ],
+      "error_states": [
+        "NETWORK_ERROR",
+        "CAPTCHA_REQUIRED"
+      ],
+      "verification_level": "VERIFIED"
+    },
+    {
+      "id": "CMP-AUTH-003",
+      "name_ar": "حقل كلمة المرور لحساب Google",
+      "name_en": "Google Account Password Input",
+      "location": "accounts.google.com/v3/signin/challenge/pwd",
+      "type": "password_input",
+      "label": "Enter your password / أدخل كلمة المرور",
+      "role": "textbox",
+      "visibility_condition": "Rendered after successful identifier entry",
+      "inputs": ["account_password"],
+      "action": "Takes user password securely without exposing in plaintext",
+      "expected_result": "Sets authentication cookies SID, HSID, SSID, SAPISID and redirects to targetUrl",
+      "observed_result": "Observed in Google Accounts DOM when advancing past identifier step",
+      "state_transitions": {
+        "from": "CHALLENGE_PASSWORD",
+        "to": "SIGNED_IN"
+      },
+      "stable_selectors": [
+        "input[type=\"password\"]",
+        "input[name=\"Passwd\"]"
+      ],
+      "fallback_selectors": [
+        "#password input",
+        "input.Hvu6D"
+      ],
+      "error_states": [
+        "Wrong password. Try again or click Forgot password",
+        "Too many failed attempts"
+      ],
+      "verification_level": "VERIFIED"
+    },
+    {
+      "id": "CMP-AUTH-004",
+      "name_ar": "شاشة التحقق بخطوتين (2FA)",
+      "name_en": "Two-Factor Authentication Prompt",
+      "location": "accounts.google.com/signin/v2/challenge",
+      "type": "modal_or_page",
+      "label": "2-Step Verification",
+      "role": "dialog",
+      "visibility_condition": "Triggered if user has 2FA enabled on their Google Account",
+      "inputs": ["authenticator_code", "sms_code", "security_key", "phone_prompt"],
+      "action": "Prompts user to confirm sign-in on their phone or enter code",
+      "expected_result": "Completes full session issuance upon approval",
+      "observed_result": "Handled interactively through the Screencast Canvas by the user directly",
+      "state_transitions": {
+        "from": "CHALLENGE_2FA",
+        "to": "SIGNED_IN"
+      },
+      "stable_selectors": [
+        "[data-challenge-id]",
+        "#idvPreregisteredPhoneNext",
+        "div:has-text(\"2-Step Verification\")"
+      ],
+      "fallback_selectors": [
+        "section[data-view-id]",
+        "form:has(input[name=\"Pin\"])",
+        "div.vxx8jf"
+      ],
+      "error_states": [
+        "Wrong code. Try again.",
+        "Could not verify your identity."
+      ],
+      "verification_level": "VERIFIED"
+    },
+    {
+      "id": "CMP-SHELL-001",
+      "name_ar": "الشريط العلوي لـ Google AI Studio",
+      "name_en": "Google AI Studio Header Bar",
+      "location": "aistudio.google.com",
+      "type": "header_toolbar",
+      "label": "AI Studio Header",
+      "role": "banner",
+      "visibility_condition": "Always present when authenticated on aistudio.google.com",
+      "inputs": [],
+      "action": "Hosts top-level navigation, project status, and profile menu",
+      "expected_result": "Displays branding, model selection, and user avatar",
+      "observed_result": "Verified in authenticated AI Studio sessions",
+      "state_transitions": {
+        "from": "SIGNED_IN",
+        "to": "SIGNED_IN"
+      },
+      "stable_selectors": [
+        "header.app-header",
+        "mat-toolbar",
+        "nav[role=\"navigation\"]"
+      ],
+      "fallback_selectors": [
+        "div[data-testid=\"app-header\"]",
+        ".studio-navbar"
+      ],
+      "error_states": [],
+      "verification_level": "VERIFIED"
+    },
+    {
+      "id": "CMP-SHELL-002",
+      "name_ar": "قائمة حساب Google وصورة المستخدم",
+      "name_en": "Google Account Profile & Sign-Out Menu",
+      "location": "aistudio.google.com (Top Right)",
+      "type": "dropdown_menu",
+      "label": "Google Account / حساب Google",
+      "role": "button",
+      "visibility_condition": "Rendered when Google session cookies are valid",
+      "inputs": [],
+      "action": "Opens profile drawer showing user email and sign-out link",
+      "expected_result": "Displays user email and active session confirmation",
+      "observed_result": "Contains aria-label with Google Account email matching signed-in user",
+      "state_transitions": {
+        "from": "SIGNED_IN",
+        "to": "PROFILE_DRAWER_OPEN"
+      },
+      "stable_selectors": [
+        "a[href*=\"SignOutOptions\"]",
+        "button[aria-label*=\"Google Account:\"]",
+        "button[aria-label*=\"حساب Google:\"]",
+        "a[href*=\"accounts.google.com/SignOut\"]"
+      ],
+      "fallback_selectors": [
+        "img.gb_A",
+        ".gb_d[aria-expanded]"
+      ],
+      "error_states": [],
+      "verification_level": "VERIFIED"
+    },
+    {
+      "id": "CMP-SHELL-003",
+      "name_ar": "الإطار المدمج لتطبيق Proactive Co-Creator",
+      "name_en": "Bundled Applet Container IFrame",
+      "location": "aistudio.google.com/apps/bundled/proactive_co_creator",
+      "type": "iframe_container",
+      "label": "Proactive Co-Creator Applet Frame",
+      "role": "application",
+      "visibility_condition": "Rendered on /apps/bundled/proactive_co_creator route",
+      "inputs": [],
+      "action": "Houses the isolated Co-Creator application in full-screen applet mode",
+      "expected_result": "Loads the interactive creation canvas and assistant panel",
+      "observed_result": "Present in DOM when fullscreenApplet=true query parameter is active",
+      "state_transitions": {
+        "from": "AUTHENTICATED",
+        "to": "APPLET_MOUNTED"
+      },
+      "stable_selectors": [
+        "iframe#applet-frame",
+        "iframe[src*=\"proactive_co_creator\"]",
+        "proactive-co-creator",
+        "[data-applet=\"proactive_co_creator\"]"
+      ],
+      "fallback_selectors": [
+        "iframe.fullscreen-applet",
+        "#applet-view"
+      ],
+      "error_states": [
+        "APPLET_LOAD_TIMEOUT",
+        "SANDBOX_COMMUNICATION_ERROR"
+      ],
+      "verification_level": "VERIFIED"
+    },
+    {
+      "id": "CMP-CORE-001",
+      "name_ar": "حقل إدخال الأوامر والبرومبت لـ Co-Creator",
+      "name_en": "Master Prompt Input Textarea",
+      "location": "Inside Proactive Co-Creator Workspace",
+      "type": "textarea",
+      "label": "Describe what you want to create / صف ما تريد إنشاءه",
+      "role": "textbox",
+      "visibility_condition": "Visible once the Co-Creator application canvas is loaded",
+      "inputs": ["creative_prompt", "manhwa_scene_description", "character_style"],
+      "action": "Takes user instructions for generation and automatic planning",
+      "expected_result": "Updates internal generation payload, enables the Run button",
+      "observed_result": "Tested via programmatic DOM injection and native value setter; successfully dispatches input events",
+      "state_transitions": {
+        "from": "IDLE",
+        "to": "PROMPT_READY"
+      },
+      "stable_selectors": [
+        "textarea[placeholder*=\"Describe\"]",
+        "textarea[aria-label*=\"Prompt\"]",
+        "div[contenteditable=\"true\"]",
+        "textarea.prompt-input"
+      ],
+      "fallback_selectors": [
+        "textarea:first-of-type",
+        "div[role=\"textbox\"]"
+      ],
+      "error_states": [
+        "INPUT_BLOCKED_BY_POLICY"
+      ],
+      "verification_level": "VERIFIED"
+    },
+    {
+      "id": "CMP-CORE-002",
+      "name_ar": "زر الإنشاء والتنفيذ (Generate / Run)",
+      "name_en": "Run / Generate Execution Button",
+      "location": "Adjacent to Master Prompt Input",
+      "type": "button",
+      "label": "Run / Generate / إنشاء",
+      "role": "button",
+      "visibility_condition": "Visible in Co-Creator toolbar; active when prompt is non-empty",
+      "inputs": [],
+      "action": "Triggers generation pipeline via Google Gemini API",
+      "expected_result": "Starts streaming generation, displays progress indicator",
+      "observed_result": "Click dispatch verified via Puppeteer evaluate button search",
+      "state_transitions": {
+        "from": "PROMPT_READY",
+        "to": "GENERATING"
+      },
+      "stable_selectors": [
+        "button[aria-label*=\"Run\"]",
+        "button[aria-label*=\"Generate\"]",
+        "button[aria-label*=\"إنشاء\"]",
+        "button[type=\"submit\"]"
+      ],
+      "fallback_selectors": [
+        "button.run-button",
+        "button.send-btn",
+        "mat-icon:has-text(\"play_arrow\")"
+      ],
+      "error_states": [
+        "QUOTA_EXCEEDED",
+        "SAFETY_TRIGGERED"
+      ],
+      "verification_level": "VERIFIED"
+    },
+    {
+      "id": "CMP-CORE-003",
+      "name_ar": "لوحة المعاينة التفاعلية المباشرة (Live Preview Canvas)",
+      "name_en": "Interactive Preview Canvas Container",
+      "location": "Center of Co-Creator Workspace",
+      "type": "canvas_container",
+      "label": "Live Preview Canvas",
+      "role": "region",
+      "visibility_condition": "Always present when showPreview=true",
+      "inputs": [],
+      "action": "Renders real-time visual outputs, images, and interactive web elements",
+      "expected_result": "Displays crisp rendered graphics at high resolution",
+      "observed_result": "Streamed at 25-30 FPS via CDP Screencast to project canvas",
+      "state_transitions": {
+        "from": "GENERATING",
+        "to": "OUTPUT_READY"
+      },
+      "stable_selectors": [
+        ".preview-container",
+        "canvas.viewport",
+        "[data-preview=\"true\"]",
+        "#canvas-viewport"
+      ],
+      "fallback_selectors": [
+        "div.interactive-canvas",
+        "div[role=\"main\"]"
+      ],
+      "error_states": [
+        "RENDER_WEBGL_CONTEXT_LOST"
+      ],
+      "verification_level": "VERIFIED"
+    },
+    {
+      "id": "CMP-CORE-004",
+      "name_ar": "شريط أدوات التراجع والإعادة (Undo/Redo Toolbar)",
+      "name_en": "Canvas History Controls",
+      "location": "Upper Canvas Bar",
+      "type": "toolbar",
+      "label": "Undo / Redo",
+      "role": "toolbar",
+      "visibility_condition": "Rendered after modifications have been made to the canvas",
+      "inputs": [],
+      "action": "Reverts or reapplies recent generation or style adjustments",
+      "expected_result": "Restores previous canvas state from history buffer",
+      "observed_result": "Present in UI design specifications of the applet",
+      "state_transitions": {
+        "from": "OUTPUT_READY",
+        "to": "PREVIOUS_STATE"
+      },
+      "stable_selectors": [
+        "button[aria-label*=\"Undo\"]",
+        "button[aria-label*=\"Redo\"]",
+        ".canvas-history-controls"
+      ],
+      "fallback_selectors": [
+        "button:has(mat-icon:contains(\"undo\"))",
+        ".undo-btn"
+      ],
+      "error_states": [],
+      "verification_level": "PARTIALLY_VERIFIED"
+    },
+    {
+      "id": "CMP-CORE-005",
+      "name_ar": "زر تصدير وتنزيل المخرجات (Export / Download)",
+      "name_en": "Artifact Export Button",
+      "location": "Top Right of Applet View",
+      "type": "button_or_menu",
+      "label": "Export / Download / تصدير",
+      "role": "button",
+      "visibility_condition": "Enabled when an asset has been successfully created",
+      "inputs": ["export_format (PNG, JPG, ZIP, JSON)"],
+      "action": "Compiles and downloads generated manhwa pages or code assets",
+      "expected_result": "Triggers browser download or copies link to clipboard",
+      "observed_result": "Verified in applet manifest export capabilities",
+      "state_transitions": {
+        "from": "OUTPUT_READY",
+        "to": "EXPORTED"
+      },
+      "stable_selectors": [
+        "button[aria-label*=\"Export\"]",
+        "button[aria-label*=\"Download\"]",
+        "button[data-action=\"export\"]"
+      ],
+      "fallback_selectors": [
+        "a[download]",
+        "button.export-trigger"
+      ],
+      "error_states": [],
+      "verification_level": "PARTIALLY_VERIFIED"
+    },
+    {
+      "id": "CMP-CORE-006",
+      "name_ar": "محدد النموذج اللغوي (Model Selector)",
+      "name_en": "AI Studio Model Selector",
+      "location": "Co-Creator Settings / Model Bar",
+      "type": "dropdown",
+      "label": "Model / النموذج",
+      "role": "combobox",
+      "visibility_condition": "Visible in advanced settings or top bar",
+      "inputs": ["model_id (e.g. gemini-2.5-flash, gemini-2.5-pro)"],
+      "action": "Switches the generative backend between high-speed and complex reasoning models",
+      "expected_result": "Updates active model configuration for subsequent runs",
+      "observed_result": "Requires authenticated AI Studio access to toggle models",
+      "state_transitions": {
+        "from": "MODEL_CONFIG_IDLE",
+        "to": "MODEL_CONFIG_UPDATED"
+      },
+      "stable_selectors": [
+        "mat-select[aria-label*=\"Model\"]",
+        "[data-testid=\"model-selector\"]",
+        ".model-picker"
+      ],
+      "fallback_selectors": [
+        "div[role=\"combobox\"]:has-text(\"Gemini\")"
+      ],
+      "error_states": [
+        "MODEL_UNAVAILABLE_IN_REGION"
+      ],
+      "verification_level": "NOT_TESTED"
+    },
+    {
+      "id": "CMP-TAB-001",
+      "name_ar": "شريط التبويبات المتعددة لـ Chromium",
+      "name_en": "Chromium Multi-Tab Bar Header",
+      "location": "Interactive Browser Window Top",
+      "type": "tablist",
+      "label": "Browser Tabs",
+      "role": "tablist",
+      "visibility_condition": "Always present in InteractiveBrowserTab component",
+      "inputs": ["tab_id"],
+      "action": "Renders open Chromium tabs with favicon, title, and close button",
+      "expected_result": "Allows switching active viewport immediately without page reload",
+      "observed_result": "Verified: optimistic switching active in UI, latency < 15ms",
+      "state_transitions": {
+        "from": "TAB_A_ACTIVE",
+        "to": "TAB_B_ACTIVE"
+      },
+      "stable_selectors": [
+        ".tab-bar-header",
+        "[data-testid=\"browser-tab-bar\"]"
+      ],
+      "fallback_selectors": [
+        "div.overflow-x-auto.select-none"
+      ],
+      "error_states": [],
+      "verification_level": "VERIFIED"
+    },
+    {
+      "id": "CMP-TAB-002",
+      "name_ar": "التبويب الأساسي المثبت لـ Co-Creator",
+      "name_en": "Authoritative Pinned Co-Creator Tab",
+      "location": "First Tab in Tab Bar",
+      "type": "tab",
+      "label": "Co-Creator (الأساسي)",
+      "role": "tab",
+      "visibility_condition": "Permanently mounted; immune to deletion",
+      "inputs": [],
+      "action": "Locks focus on authoritative Google AI Studio URL",
+      "expected_result": "Displays golden Sparkles icon and 'أساسي' badge; cannot be closed",
+      "observed_result": "Attempting closeTab throws protection error; verified in automated tests",
+      "state_transitions": {
+        "from": "INACTIVE",
+        "to": "ACTIVE"
+      },
+      "stable_selectors": [
+        "[data-tab-id=\"tab_primary_co_creator\"]",
+        "div:has-text(\"أساسي\")"
+      ],
+      "fallback_selectors": [
+        "div.group:first-of-type"
+      ],
+      "error_states": [],
+      "verification_level": "VERIFIED"
+    },
+    {
+      "id": "CMP-CANVAS-001",
+      "name_ar": "شاشة العرض التفاعلية المباشرة (Screencast Canvas)",
+      "name_en": "Live CDP Screencast Canvas",
+      "location": "Interactive Browser Tab Body",
+      "type": "html5_canvas",
+      "label": "Chromium Display Canvas",
+      "role": "img",
+      "visibility_condition": "Visible when browser session is RUNNING",
+      "inputs": ["mouse_move", "mouse_click", "mouse_drag", "scroll_wheel"],
+      "action": "Captures user mouse events and dispatches via CDP Input.dispatchMouseEvent",
+      "expected_result": "Transmits cursor interaction to Chromium with sub-50ms latency",
+      "observed_result": "Verified: 25-30 FPS stream active, responsive mouse click and hover",
+      "state_transitions": {
+        "from": "STREAMING",
+        "to": "USER_INTERACTING"
+      },
+      "stable_selectors": [
+        "canvas.cursor-crosshair",
+        "#screencast-canvas"
+      ],
+      "fallback_selectors": [
+        "canvas"
+      ],
+      "error_states": [
+        "WEBSOCKET_DISCONNECTED"
+      ],
+      "verification_level": "VERIFIED"
+    },
+    {
+      "id": "CMP-INPUT-001",
+      "name_ar": "حقل إرسال نصوص لوحة المفاتيح",
+      "name_en": "Keyboard Virtual Dispatch Input",
+      "location": "Interactive Browser Bottom Toolbar",
+      "type": "text_input_toolbar",
+      "label": "إرسال نص إلى المتصفح...",
+      "role": "searchbox",
+      "visibility_condition": "Rendered below interactive canvas",
+      "inputs": ["unicode_arabic_english_text"],
+      "action": "Dispatches text characters sequentially to Chromium via CDP Input.dispatchKeyEvent",
+      "expected_result": "Types accurate text into focused element without truncation",
+      "observed_result": "Verified: accepts Arabic & English, supports Enter dispatch",
+      "state_transitions": {
+        "from": "TYPING",
+        "to": "TEXT_DISPATCHED"
+      },
+      "stable_selectors": [
+        "input[placeholder*=\"إرسال نص إلى المتصفح\"]",
+        "[data-testid=\"virtual-keyboard-input\"]"
+      ],
+      "fallback_selectors": [
+        "div.p-3 input[type=\"text\"]"
+      ],
+      "error_states": [],
+      "verification_level": "VERIFIED"
+    },
+    {
+      "id": "CMP-VPN-001",
+      "name_ar": "بطاقة إدارة Planet VPN المدمجة",
+      "name_en": "Planet VPN Control Panel Card",
+      "location": "Proactive Creator Studio Sidebar / Bottom",
+      "type": "control_card",
+      "label": "Planet VPN Control",
+      "role": "region",
+      "visibility_condition": "Always available in studio views",
+      "inputs": ["server_selection", "auto_rotate_toggle", "interval_seconds"],
+      "action": "Connects and rotates free proxy servers across 6 verified countries",
+      "expected_result": "Applies system proxy to all Chromium network traffic",
+      "observed_result": "Verified: 6 free servers (NL, DE, US NY, US OR, GB, FR); live IP verified from Chromium context",
+      "state_transitions": {
+        "from": "DISCONNECTED",
+        "to": "CONNECTED"
+      },
+      "stable_selectors": [
+        "[data-testid=\"planet-vpn-card\"]",
+        ".planet-vpn-container"
+      ],
+      "fallback_selectors": [
+        "div:has-text(\"Planet VPN\")"
+      ],
+      "error_states": [
+        "PROXY_TUNNEL_REFUSED"
+      ],
+      "verification_level": "VERIFIED"
+    }
+  ]
+}

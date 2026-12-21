@@ -1,0 +1,44 @@
+{
+  "timestamp": "2026-10-31T15:06:08.261Z",
+  "testPassed": true,
+  "duckAi": {
+    "submitClicked": true,
+    "clickCount": 1,
+    "isTrusted": true,
+    "allLogsPresent": true
+  },
+  "chromium": {
+    "submitClicked": true,
+    "clickCount": 1,
+    "isTrusted": true,
+    "allLogsPresent": true
+  },
+  "matchedLogs": [
+    "[DUCK_PAGE_1] Captcha detected",
+    "[DUCK_PAGE_1] Tiles selected: 9",
+    "[DUCK_PAGE_1] Submit button located: button[type='button']",
+    "[DUCK_PAGE_1] Waiting for submit enabled...",
+    "[DUCK_PAGE_1] Submit clicked",
+    "[DUCK_PAGE_1] Challenge state after click: resolved",
+    "[CHROMIUM] Captcha detected",
+    "[CHROMIUM] Tiles selected: 9",
+    "[CHROMIUM] Submit button located: button[type='button']",
+    "[CHROMIUM] Waiting for submit enabled...",
+    "[CHROMIUM] Submit clicked",
+    "[CHROMIUM] Challenge state after click: resolved",
+    "\nVerifying Duck.ai [DUCK_PAGE_1] Logs:",
+    "   ✓ PASS: \"[DUCK_PAGE_1] Captcha detected\"",
+    "   ✓ PASS: \"[DUCK_PAGE_1] Tiles selected:\"",
+    "   ✓ PASS: \"[DUCK_PAGE_1] Submit button located:\"",
+    "   ✓ PASS: \"[DUCK_PAGE_1] Waiting for submit enabled...\"",
+    "   ✓ PASS: \"[DUCK_PAGE_1] Submit clicked\"",
+    "   ✓ PASS: \"[DUCK_PAGE_1] Challenge state after click:\"",
+    "\nVerifying Chromium [CHROMIUM] Logs:",
+    "   ✓ PASS: \"[CHROMIUM] Captcha detected\"",
+    "   ✓ PASS: \"[CHROMIUM] Tiles selected:\"",
+    "   ✓ PASS: \"[CHROMIUM] Submit button located:\"",
+    "   ✓ PASS: \"[CHROMIUM] Waiting for submit enabled...\"",
+    "   ✓ PASS: \"[CHROMIUM] Submit clicked\"",
+    "   ✓ PASS: \"[CHROMIUM] Challenge state after click:\""
+  ]
+}

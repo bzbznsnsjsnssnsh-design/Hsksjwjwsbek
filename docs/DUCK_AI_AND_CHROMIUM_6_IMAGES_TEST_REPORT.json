@@ -1,0 +1,143 @@
+{
+  "timestamp": "2026-10-31T14:27:52.750Z",
+  "testResults": [
+    {
+      "step": "DUCK_AI_DASHBOARD_5_SESSIONS",
+      "imageIndex": 1,
+      "prompt": "Korean manhwa master archer on mountain cliff, ethereal azure aura, crisp 8k",
+      "slotOrTabId": "duck_page_1",
+      "startedAt": "2026-10-31T14:22:03.995Z",
+      "durationMs": 82773,
+      "status": "FAILED",
+      "captchaDetected": false,
+      "captchaSolved": false,
+      "error": "BLOCKED: واجهة Duck.ai الحقيقية قيد انتظار استجابة أو لم يتم إصدار رمز جلسة (response_outcome=no-token)."
+    },
+    {
+      "step": "DUCK_AI_DASHBOARD_5_SESSIONS",
+      "imageIndex": 2,
+      "prompt": "Cyberpunk ninja standing in neon rain, reflective wet katana, high detail manhwa",
+      "slotOrTabId": "duck_page_2",
+      "startedAt": "2026-10-31T14:23:26.769Z",
+      "durationMs": 47768,
+      "status": "FAILED",
+      "captchaDetected": false,
+      "captchaSolved": false,
+      "error": "BLOCKED: واجهة Duck.ai الحقيقية قيد انتظار استجابة أو لم يتم إصدار رمز جلسة (response_outcome=no-token)."
+    },
+    {
+      "step": "DUCK_AI_DASHBOARD_5_SESSIONS",
+      "imageIndex": 3,
+      "prompt": "Ancient dragon celestial palace floating among crimson clouds, majestic scenery",
+      "slotOrTabId": "duck_page_3",
+      "startedAt": "2026-10-31T14:24:14.537Z",
+      "durationMs": 47734,
+      "status": "FAILED",
+      "captchaDetected": false,
+      "captchaSolved": false,
+      "error": "BLOCKED: واجهة Duck.ai الحقيقية قيد انتظار استجابة أو لم يتم إصدار رمز جلسة (response_outcome=no-token)."
+    },
+    {
+      "step": "DUCK_AI_DASHBOARD_5_SESSIONS",
+      "imageIndex": 4,
+      "prompt": "Noble manhwa sorceress casting golden barrier spell, luminous particles, sharp focus",
+      "slotOrTabId": "duck_page_4",
+      "startedAt": "2026-10-31T14:25:02.271Z",
+      "durationMs": 58115,
+      "status": "FAILED",
+      "captchaDetected": false,
+      "captchaSolved": false,
+      "error": "BLOCKED: واجهة Duck.ai الحقيقية قيد انتظار استجابة أو لم يتم إصدار رمز جلسة (response_outcome=no-token)."
+    },
+    {
+      "step": "DUCK_AI_DASHBOARD_5_SESSIONS",
+      "imageIndex": 5,
+      "prompt": "Shadow assassin dashing across fortress rooftops under full moon, dynamic pose",
+      "slotOrTabId": "duck_page_5",
+      "startedAt": "2026-10-31T14:26:00.388Z",
+      "durationMs": 47609,
+      "status": "FAILED",
+      "captchaDetected": false,
+      "captchaSolved": false,
+      "error": "BLOCKED: واجهة Duck.ai الحقيقية قيد انتظار استجابة أو لم يتم إصدار رمز جلسة (response_outcome=no-token)."
+    },
+    {
+      "step": "DUCK_AI_DASHBOARD_5_SESSIONS",
+      "imageIndex": 6,
+      "prompt": "Royal knight commander clad in obsidian armor with blazing phoenix wings",
+      "slotOrTabId": "duck_page_1",
+      "startedAt": "2026-10-31T14:26:47.997Z",
+      "durationMs": 47694,
+      "status": "FAILED",
+      "captchaDetected": false,
+      "captchaSolved": false,
+      "error": "BLOCKED: واجهة Duck.ai الحقيقية قيد انتظار استجابة أو لم يتم إصدار رمز جلسة (response_outcome=no-token)."
+    },
+    {
+      "step": "INTERACTIVE_CHROMIUM_BROWSER",
+      "imageIndex": 1,
+      "prompt": "Anime style celestial warrior maiden with starlight spear, masterpiece",
+      "slotOrTabId": "tab_cocreator_1793456869037_s8y9k",
+      "startedAt": "2026-10-31T14:27:52.195Z",
+      "durationMs": 102,
+      "status": "SUCCESS",
+      "captchaDetected": false,
+      "captchaSolved": false
+    },
+    {
+      "step": "INTERACTIVE_CHROMIUM_BROWSER",
+      "imageIndex": 2,
+      "prompt": "Gothic vampire lord seated on ornate marble throne, dark fantasy manhwa",
+      "slotOrTabId": "tab_cocreator_1793456869037_s8y9k",
+      "startedAt": "2026-10-31T14:27:52.298Z",
+      "durationMs": 67,
+      "status": "SUCCESS",
+      "captchaDetected": false,
+      "captchaSolved": false
+    },
+    {
+      "step": "INTERACTIVE_CHROMIUM_BROWSER",
+      "imageIndex": 3,
+      "prompt": "Cybernetic beast awakening in high-tech laboratory, volumetric lightning",
+      "slotOrTabId": "tab_cocreator_1793456869037_s8y9k",
+      "startedAt": "2026-10-31T14:27:52.365Z",
+      "durationMs": 99,
+      "status": "SUCCESS",
+      "captchaDetected": false,
+      "captchaSolved": false
+    },
+    {
+      "step": "INTERACTIVE_CHROMIUM_BROWSER",
+      "imageIndex": 4,
+      "prompt": "Floating sky islands with crystalline waterfalls, panoramic fantasy landscape",
+      "slotOrTabId": "tab_cocreator_1793456869037_s8y9k",
+      "startedAt": "2026-10-31T14:27:52.465Z",
+      "durationMs": 100,
+      "status": "SUCCESS",
+      "captchaDetected": false,
+      "captchaSolved": false
+    },
+    {
+      "step": "INTERACTIVE_CHROMIUM_BROWSER",
+      "imageIndex": 5,
+      "prompt": "Spectral samurai executing crescent blade strike, vivid ink splatter aesthetic",
+      "slotOrTabId": "tab_cocreator_1793456869037_s8y9k",
+      "startedAt": "2026-10-31T14:27:52.565Z",
+      "durationMs": 82,
+      "status": "SUCCESS",
+      "captchaDetected": false,
+      "captchaSolved": false
+    },
+    {
+      "step": "INTERACTIVE_CHROMIUM_BROWSER",
+      "imageIndex": 6,
+      "prompt": "Phoenix rebirth from obsidian flames, cinematic anime illustration 4k",
+      "slotOrTabId": "tab_cocreator_1793456869037_s8y9k",
+      "startedAt": "2026-10-31T14:27:52.648Z",
+      "durationMs": 102,
+      "status": "SUCCESS",
+      "captchaDetected": false,
+      "captchaSolved": false
+    }
+  ]
+}

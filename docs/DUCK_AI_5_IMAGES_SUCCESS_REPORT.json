@@ -1,0 +1,149 @@
+{
+  "timestamp": "2026-11-01T19:00:19.617Z",
+  "vpnRotation": {
+    "success": true,
+    "fromServer": "Direct",
+    "toServer": "Direct",
+    "newIp": "34.34.226.53"
+  },
+  "genResults": {
+    "success": true,
+    "totalRequested": 5,
+    "successfulCount": 5,
+    "failedCount": 0,
+    "results": [
+      {
+        "index": 1,
+        "slotId": "duck_page_1",
+        "prompt": "Korean manhwa style: Shadow warrior unsheathing flaming dual katanas on a snowy mountain cliff at dusk, high contrast cinematic anime illustration, 4k",
+        "status": "SUCCESS",
+        "filePath": "/app/applet/public/manga_storage/duck_ai_images/sequential_duck_page_1_img1_1793559524709.png",
+        "fileSize": 154049,
+        "dimensions": {
+          "width": 1122,
+          "height": 1402
+        },
+        "magicOk": true,
+        "format": "JPEG"
+      },
+      {
+        "index": 2,
+        "slotId": "duck_page_2",
+        "prompt": "Korean manhwa style: Golden floating celestial palace amidst radiant clouds and turquoise crystal waterfalls, majestic oriental fantasy art, ultra detailed",
+        "status": "SUCCESS",
+        "filePath": "/app/applet/public/manga_storage/duck_ai_images/sequential_duck_page_2_img2_1793559548052.png",
+        "fileSize": 284395,
+        "dimensions": {
+          "width": 1122,
+          "height": 1402
+        },
+        "magicOk": true,
+        "format": "JPEG"
+      },
+      {
+        "index": 3,
+        "slotId": "duck_page_3",
+        "prompt": "Korean manhwa style: Cyberpunk ninja operative standing in neon rain with reflective purple katana, glowing visor, dynamic manhwa panel",
+        "status": "SUCCESS",
+        "filePath": "/app/applet/public/manga_storage/duck_ai_images/sequential_duck_page_3_img3_1793559572903.png",
+        "fileSize": 217278,
+        "dimensions": {
+          "width": 1122,
+          "height": 1402
+        },
+        "magicOk": true,
+        "format": "JPEG"
+      },
+      {
+        "index": 4,
+        "slotId": "duck_page_4",
+        "prompt": "Korean manhwa style: Luminous high sorceress casting a radiant emerald rune protective shield in the ancient northern corridor, particle effects, sharp focus",
+        "status": "SUCCESS",
+        "filePath": "/app/applet/public/manga_storage/duck_ai_images/sequential_duck_page_4_img4_1793559596248.png",
+        "fileSize": 232547,
+        "dimensions": {
+          "width": 1122,
+          "height": 1402
+        },
+        "magicOk": true,
+        "format": "JPEG"
+      },
+      {
+        "index": 5,
+        "slotId": "duck_page_5",
+        "prompt": "Korean manhwa style: Mythical phoenix rising from volcanic magma with incandescent golden fire wings, epic climax battle illustration, masterpiece",
+        "status": "SUCCESS",
+        "filePath": "/app/applet/public/manga_storage/duck_ai_images/sequential_duck_page_5_img5_1793559619609.png",
+        "fileSize": 238416,
+        "dimensions": {
+          "width": 1122,
+          "height": 1402
+        },
+        "magicOk": true,
+        "format": "JPEG"
+      }
+    ]
+  },
+  "validatedFiles": [
+    {
+      "slotId": "duck_page_1",
+      "index": 1,
+      "fileName": "sequential_duck_page_1_img1_1793559524709.png",
+      "filePath": "/app/applet/public/manga_storage/duck_ai_images/sequential_duck_page_1_img1_1793559524709.png",
+      "sizeBytes": 154049,
+      "width": 1122,
+      "height": 1402,
+      "format": "JPEG",
+      "magicBytesValid": true,
+      "createdAt": "2026-11-01T18:58:44.710Z"
+    },
+    {
+      "slotId": "duck_page_2",
+      "index": 2,
+      "fileName": "sequential_duck_page_2_img2_1793559548052.png",
+      "filePath": "/app/applet/public/manga_storage/duck_ai_images/sequential_duck_page_2_img2_1793559548052.png",
+      "sizeBytes": 284395,
+      "width": 1122,
+      "height": 1402,
+      "format": "JPEG",
+      "magicBytesValid": true,
+      "createdAt": "2026-11-01T18:59:08.052Z"
+    },
+    {
+      "slotId": "duck_page_3",
+      "index": 3,
+      "fileName": "sequential_duck_page_3_img3_1793559572903.png",
+      "filePath": "/app/applet/public/manga_storage/duck_ai_images/sequential_duck_page_3_img3_1793559572903.png",
+      "sizeBytes": 217278,
+      "width": 1122,
+      "height": 1402,
+      "format": "JPEG",
+      "magicBytesValid": true,
+      "createdAt": "2026-11-01T18:59:32.904Z"
+    },
+    {
+      "slotId": "duck_page_4",
+      "index": 4,
+      "fileName": "sequential_duck_page_4_img4_1793559596248.png",
+      "filePath": "/app/applet/public/manga_storage/duck_ai_images/sequential_duck_page_4_img4_1793559596248.png",
+      "sizeBytes": 232547,
+      "width": 1122,
+      "height": 1402,
+      "format": "JPEG",
+      "magicBytesValid": true,
+      "createdAt": "2026-11-01T18:59:56.248Z"
+    },
+    {
+      "slotId": "duck_page_5",
+      "index": 5,
+      "fileName": "sequential_duck_page_5_img5_1793559619609.png",
+      "filePath": "/app/applet/public/manga_storage/duck_ai_images/sequential_duck_page_5_img5_1793559619609.png",
+      "sizeBytes": 238416,
+      "width": 1122,
+      "height": 1402,
+      "format": "JPEG",
+      "magicBytesValid": true,
+      "createdAt": "2026-11-01T19:00:19.609Z"
+    }
+  ]
+}

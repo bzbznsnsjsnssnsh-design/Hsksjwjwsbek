@@ -1,0 +1,80 @@
+{
+  "timestamp": "2026-11-03T21:04:57.206Z",
+  "totalDurationMs": 24430,
+  "settledCount": 5,
+  "successCount": 5,
+  "verifiedFiles": [
+    {
+      "slotId": "duck_page_1",
+      "index": 1,
+      "path": "/app/applet/public/manga_storage/duck_ai_images/duckai_1793739887339_cand0_t8hn6.jpg",
+      "sizeBytes": 122361,
+      "width": 1122,
+      "height": 1402,
+      "format": "JPEG",
+      "magicValid": true,
+      "sizeValid": true,
+      "dimsValid": true,
+      "overallValid": true
+    },
+    {
+      "slotId": "duck_page_2",
+      "index": 2,
+      "path": "/app/applet/public/manga_storage/duck_ai_images/duckai_1793739887221_cand1_52hjp.jpg",
+      "sizeBytes": 259339,
+      "width": 1122,
+      "height": 1402,
+      "format": "JPEG",
+      "magicValid": true,
+      "sizeValid": true,
+      "dimsValid": true,
+      "overallValid": true
+    },
+    {
+      "slotId": "duck_page_3",
+      "index": 3,
+      "path": "/app/applet/public/manga_storage/duck_ai_images/duckai_1793739892278_cand2_pr4jh.jpg",
+      "sizeBytes": 212511,
+      "width": 1086,
+      "height": 1448,
+      "format": "JPEG",
+      "magicValid": true,
+      "sizeValid": true,
+      "dimsValid": true,
+      "overallValid": true
+    },
+    {
+      "slotId": "duck_page_4",
+      "index": 4,
+      "path": "/app/applet/public/manga_storage/duck_ai_images/duckai_1793739893480_cand3_2u1x9.jpg",
+      "sizeBytes": 353153,
+      "width": 1122,
+      "height": 1402,
+      "format": "JPEG",
+      "magicValid": true,
+      "sizeValid": true,
+      "dimsValid": true,
+      "overallValid": true
+    },
+    {
+      "slotId": "duck_page_5",
+      "index": 5,
+      "path": "/app/applet/public/manga_storage/duck_ai_images/duckai_1793739897197_cand4_884nz.jpg",
+      "sizeBytes": 199555,
+      "width": 1122,
+      "height": 1402,
+      "format": "JPEG",
+      "magicValid": true,
+      "sizeValid": true,
+      "dimsValid": true,
+      "overallValid": true
+    }
+  ],
+  "logOutputs": [
+    "[duck_page_1] Concurrent generation: SUCCESS, path=/app/applet/public/manga_storage/duck_ai_images/duckai_1793739887339_cand0_t8hn6.jpg, size=122361B, dims=1122x1402",
+    "[duck_page_2] Concurrent generation: SUCCESS, path=/app/applet/public/manga_storage/duck_ai_images/duckai_1793739887221_cand1_52hjp.jpg, size=259339B, dims=1122x1402",
+    "[duck_page_3] Concurrent generation: SUCCESS, path=/app/applet/public/manga_storage/duck_ai_images/duckai_1793739892278_cand2_pr4jh.jpg, size=212511B, dims=1086x1448",
+    "[duck_page_4] Concurrent generation: SUCCESS, path=/app/applet/public/manga_storage/duck_ai_images/duckai_1793739893480_cand3_2u1x9.jpg, size=353153B, dims=1122x1402",
+    "[duck_page_5] Concurrent generation: SUCCESS, path=/app/applet/public/manga_storage/duck_ai_images/duckai_1793739897197_cand4_884nz.jpg, size=199555B, dims=1122x1402"
+  ]
+}
