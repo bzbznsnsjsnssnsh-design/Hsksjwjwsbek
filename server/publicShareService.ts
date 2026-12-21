@@ -5,6 +5,7 @@ import {
   GEMINI_CANVAS_ASPECT_RATIOS,
   GEMINI_CANVAS_BATCH_SIZE,
   getCanvasJob,
+  getCookiesSummary,
   startCanvasGenerationJob,
   type GeminiCanvasJob,
   type ReferenceImageInput,
@@ -191,6 +192,7 @@ export function getOwnerShareLinkInfo(): {
   totalGenerations: number;
   totalImages: number;
   activeVisitorJobs: number;
+  cookiesReady: boolean;
 } {
   const cfg = readShareConfig();
   let activeVisitorJobs = 0;
@@ -212,6 +214,7 @@ export function getOwnerShareLinkInfo(): {
     totalGenerations: cfg.totalGenerations,
     totalImages: cfg.totalImages,
     activeVisitorJobs,
+    cookiesReady: getCookiesSummary().configured,
   };
 }
 

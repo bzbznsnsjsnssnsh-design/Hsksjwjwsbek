@@ -1,6 +1,6 @@
 import { Router, type Request, type Response, type NextFunction } from "express";
 import path from "node:path";
-import { GEMINI_CANVAS_ASPECT_RATIOS } from "./geminiCanvasService.ts";
+import { GEMINI_CANVAS_ASPECT_RATIOS, saveSyncedGeminiCookies } from "./geminiCanvasService.ts";
 import {
   clearPublicVisitorHistory,
   createOrEnsureShareLink,
@@ -30,6 +30,21 @@ publicShareOwnerRouter.get("/", (_req, res) => {
     return res.status(500).json({
       success: false,
       error: err?.message || "تعذر قراءة بيانات الرابط العام.",
+    });
+  }
+});
+
+// The owner's browser keeps Gemini cookies in localStorage; the server needs its own copy
+// so public visitors can generate images without ever seeing or sending cookies.
+publicShareOwnerRouter.post("/sync-cookies", (req, res) => {
+  try {
+    const cookies = typeof req.body?.cookies === "string" ? req.body.cookies : "";
+    saveSyncedGeminiCookies(cookies);
+    return res.json({ success: true, shareLink: getOwnerShareLinkInfo() });
+  } catch (err: any) {
+    return res.status(400).json({
+      success: false,
+      error: err?.message || "تعذر حفظ الكوكيز على الخادم.",
     });
   }
 });
