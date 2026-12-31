@@ -7,12 +7,23 @@ import { createRequire } from "node:module";
 import { pathToFileURL } from "node:url";
 import puppeteer, { type Browser, type Frame, type Page } from "puppeteer";
 
-export const DEFAULT_GEMINI_CANVAS_SHARE_URL =
+export const LEGACY_GEMINI_CANVAS_SHARE_URL =
   "https://gemini.google.com/share/792165fbdab09c3f5edf66ca51054918?skid=e4ae2800-f413-47b6-8378-8ef35013dc0b";
+export const DEFAULT_GEMINI_CANVAS_SHARE_URL =
+  "https://aistudio.google.com/apps/bundled/proactive_co_creator?original_referer=https:%2F%2Faistudio.google.com&showPreview=true&fullscreenApplet=true";
+
+export function isAiStudioToolUrl(url: string): boolean {
+  try {
+    return new URL(url).hostname.toLowerCase() === "aistudio.google.com";
+  } catch {
+    return false;
+  }
+}
 
 export const GEMINI_CANVAS_MODEL = "gemini-3.1-flash-image";
-export const GEMINI_CANVAS_BATCH_SIZE = 6;
-export const GEMINI_CANVAS_BATCH_COST_USD = 0.402;
+// Proactive Co-Creator (AI Studio) returns 4 images per Generate click.
+export const GEMINI_CANVAS_BATCH_SIZE = 4;
+export const GEMINI_CANVAS_BATCH_COST_USD = 0.268;
 export const GEMINI_CANVAS_UNIT_COST_USD = GEMINI_CANVAS_BATCH_COST_USD / GEMINI_CANVAS_BATCH_SIZE;
 
 export interface AspectRatioOption {
@@ -27,11 +38,6 @@ export const GEMINI_CANVAS_ASPECT_RATIOS: AspectRatioOption[] = [
   { id: "9:16", label: "ستوري", cssRatio: "9 / 16" },
   { id: "4:3", label: "أفقي", cssRatio: "4 / 3" },
   { id: "3:4", label: "عمودي", cssRatio: "3 / 4" },
-  { id: "21:9", label: "سينمائي", cssRatio: "21 / 9" },
-  { id: "3:2", label: "كاميرا", cssRatio: "3 / 2" },
-  { id: "2:3", label: "ملصق", cssRatio: "2 / 3" },
-  { id: "4:5", label: "منشور", cssRatio: "4 / 5" },
-  { id: "5:4", label: "لوحة", cssRatio: "5 / 4" },
 ];
 
 export interface GeminiCanvasConfig {
@@ -199,7 +205,10 @@ export function getCanvasConfig(): GeminiCanvasConfig {
     if (fs.existsSync(CONFIG_FILE)) {
       const parsed = JSON.parse(fs.readFileSync(CONFIG_FILE, "utf-8"));
       return {
-        shareUrl: parsed.shareUrl || DEFAULT_GEMINI_CANVAS_SHARE_URL,
+        shareUrl:
+          !parsed.shareUrl || parsed.shareUrl === LEGACY_GEMINI_CANVAS_SHARE_URL
+            ? DEFAULT_GEMINI_CANVAS_SHARE_URL
+            : parsed.shareUrl,
         updatedAt: parsed.updatedAt || new Date().toISOString(),
         lastLoginCheck: parsed.lastLoginCheck || null,
       };
@@ -1707,6 +1716,51 @@ function updateJob(job: GeminiCanvasJob, patch: Partial<GeminiCanvasJob>): void 
   Object.assign(job, patch, { updatedAt: new Date().toISOString() });
 }
 
+
+async function findAiStudioToolFrame(page: Page, timeoutMs = 45_000): Promise<Frame> {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    if (page.url().includes("accounts.google.com")) {
+      throw new Error("انتهت صلاحية كوكيز Gemini أو تم تسجيل الخروج. يرجى تحديث الكوكيز من الإعدادات.");
+    }
+    const frame = page.frames().find((f) => f !== page.mainFrame() && f.url().includes(".run.app"));
+    if (frame) {
+      try {
+        const ready = await frame.evaluate(() => Boolean(document.querySelector("textarea")) || /Start Creating/i.test(document.body?.innerText || ""));
+        if (ready) return frame;
+      } catch {
+        // frame still loading
+      }
+    }
+    await new Promise((r) => setTimeout(r, 800));
+  }
+  throw new Error("تعذر العثور على واجهة أداة Gemini Canvas داخل الصفحة. تأكد من صلاحية الرابط والكوكيز.");
+}
+
+async function dismissAiStudioWelcome(frame: Frame): Promise<void> {
+  const deadline = Date.now() + 10_000;
+  while (Date.now() < deadline) {
+    const state = await frame
+      .evaluate(() => {
+        const start = Array.from(document.querySelectorAll("button")).find((b) =>
+          /start creating/i.test(b.textContent || "")
+        ) as HTMLButtonElement | undefined;
+        if (start) {
+          start.click();
+          return "clicked";
+        }
+        return document.querySelector("textarea") ? "ready" : "wait";
+      })
+      .catch(() => "wait");
+    if (state === "clicked") {
+      await new Promise((r) => setTimeout(r, 800));
+      return;
+    }
+    if (state === "ready") return;
+    await new Promise((r) => setTimeout(r, 400));
+  }
+}
+
 async function runCanvasGenerationJob(
   job: GeminiCanvasJob,
   refs: ReferenceImageInput[],
@@ -1730,7 +1784,10 @@ async function runCanvasGenerationJob(
     const page = await openAndNavigateWithRetry(browserRef, cookiesRaw, job.shareUrl, 45_000);
     await new Promise((r) => setTimeout(r, 1500));
 
-    const account = await extractAccountStatus(page);
+    const aiStudio = isAiStudioToolUrl(job.shareUrl);
+    const account = aiStudio
+      ? { loggedIn: !page.url().includes("accounts.google.com"), hasSignInButton: page.url().includes("accounts.google.com") }
+      : await extractAccountStatus(page);
     if (account.hasSignInButton && !account.loggedIn) {
       job.unavailable = true;
       throw new Error("انتهت صلاحية كوكيز Gemini أو تم تسجيل الخروج. يرجى تحديث الكوكيز من الإعدادات.");
@@ -1738,7 +1795,12 @@ async function runCanvasGenerationJob(
 
     let frame: Awaited<ReturnType<typeof findToolIframe>>;
     try {
-      frame = await findToolIframe(page, 40_000);
+      if (aiStudio) {
+        frame = await findAiStudioToolFrame(page, 45_000);
+        await dismissAiStudioWelcome(frame);
+      } else {
+        frame = await findToolIframe(page, 40_000);
+      }
     } catch (iframeErr) {
       job.unavailable = true;
       throw iframeErr;
@@ -1758,93 +1820,141 @@ async function runCanvasGenerationJob(
         statusMessage: `جاري رفع ${expectedRefCount} صور مرجعية إلى الأداة وتأكيد إرفاقها...`,
       });
 
-      const fileInput = (await frame.$("#fileInput")) || (await frame.$('input[type="file"]'));
-      if (!fileInput) {
-        throw new Error("تعذر العثور على حقل رفع الصور المرجعية داخل الأداة.");
-      }
-
-      // Stage files into #fileInput
-      await fileInput.uploadFile(...materialized.filePaths);
-
-      // Explicitly dispatch change event in case headless shell doesn't fire it reliably
-      await frame.evaluate(() => {
-        const input = (document.getElementById("fileInput") || document.querySelector('input[type="file"]')) as HTMLInputElement | null;
-        if (input && input.files && input.files.length > 0) {
-          input.dispatchEvent(new Event("change", { bubbles: true }));
+      if (aiStudio) {
+        const baselineRefImgs = await frame.evaluate(
+          () => Array.from(document.querySelectorAll("img")).filter((i) => i.naturalWidth > 0).length
+        );
+        const aiInput = await frame.$('input[type="file"]');
+        if (!aiInput) {
+          throw new Error("تعذر العثور على حقل رفع الصور المرجعية داخل الأداة.");
         }
-      });
-
-      // Wait until the tool stages pending files and shows #confirmUploadBtn
-      const pendingDeadline = Date.now() + 8000;
-      let stagedReady = false;
-      while (Date.now() < pendingDeadline) {
-        const stateInfo = await frame.evaluate(() => {
-          const btn = (document.getElementById("confirmUploadBtn") ||
-            Array.from(document.querySelectorAll("button")).find((b) =>
-              (b.textContent || "").includes("رفع الملفات المحددة")
-            )) as HTMLButtonElement | null;
-          const pendingText = (document.getElementById("pendingFilesCount")?.textContent || "").trim();
-          const pendingItems = document.querySelectorAll("#pendingFilesList li").length;
-          return {
-            hasBtn: Boolean(btn),
-            pendingText,
-            pendingItems,
-          };
-        });
-        if (stateInfo.hasBtn && (stateInfo.pendingItems > 0 || stateInfo.pendingText.length > 0)) {
-          stagedReady = true;
-          break;
-        }
-        await new Promise((r) => setTimeout(r, 250));
-      }
-
-      // Click #confirmUploadBtn ("رفع الملفات المحددة") to move staged files into state.referenceImages
-      if (stagedReady) {
+        await aiInput.uploadFile(...materialized.filePaths);
         await frame.evaluate(() => {
-          const btn = (document.getElementById("confirmUploadBtn") ||
-            Array.from(document.querySelectorAll("button")).find((b) =>
-              (b.textContent || "").includes("رفع الملفات المحددة")
-            )) as HTMLButtonElement | null;
-          if (btn) {
-            btn.click();
+          const input = document.querySelector('input[type="file"]') as HTMLInputElement | null;
+          if (input && input.files && input.files.length > 0) {
+            input.dispatchEvent(new Event("change", { bubbles: true }));
           }
         });
-      }
-
-      // Wait until FileReader finishes loading all reference images into #refPreviewGrid / #refCountBadge
-      const confirmDeadline = Date.now() + 20_000;
-      let uploadedRefCount = 0;
-      let lastBadgeText = "";
-      while (Date.now() < confirmDeadline) {
-        const refState = await frame.evaluate(() => {
-          const imgs = document.querySelectorAll("#refPreviewGrid img").length;
-          const badgeText = (document.getElementById("refCountBadge")?.textContent || "").trim();
-          const match = badgeText.match(/\d+/);
-          const badgeNum = match ? Number(match[0]) : 0;
-          return { imgs, badgeText, badgeNum };
-        });
-        uploadedRefCount = Math.max(refState.imgs, refState.badgeNum);
-        lastBadgeText = refState.badgeText;
-        if (refState.imgs >= expectedRefCount || refState.badgeNum >= expectedRefCount) {
-          break;
+        const refDeadline = Date.now() + 20_000;
+        let shown = 0;
+        while (Date.now() < refDeadline) {
+          shown = await frame.evaluate(
+            () => Array.from(document.querySelectorAll("img")).filter((i) => i.complete && i.naturalWidth > 0).length
+          );
+          if (shown - baselineRefImgs >= expectedRefCount) break;
+          await new Promise((r) => setTimeout(r, 300));
         }
-        await new Promise((r) => setTimeout(r, 300));
-      }
+        if (shown - baselineRefImgs < expectedRefCount) {
+          throw new Error(
+            `لم تصل كل الصور المرجعية إلى الأداة (${Math.max(0, shown - baselineRefImgs)}/${expectedRefCount}). يرجى المحاولة مرة أخرى.`
+          );
+        }
+        await new Promise((r) => setTimeout(r, 400));
+        console.log(`[GeminiCanvas:${job.id}] Attached ${expectedRefCount} reference image(s) inside AI Studio tool.`);
+      } else {
+        const fileInput = (await frame.$("#fileInput")) || (await frame.$('input[type="file"]'));
+        if (!fileInput) {
+          throw new Error("تعذر العثور على حقل رفع الصور المرجعية داخل الأداة.");
+        }
 
-      if (uploadedRefCount < expectedRefCount) {
-        throw new Error(
-          `لم تصل كل الصور المرجعية إلى أداة Gemini Canvas (${uploadedRefCount}/${expectedRefCount}${lastBadgeText ? ` - ${lastBadgeText}` : ""}). يرجى المحاولة مرة أخرى.`
-        );
-      }
+        // Stage files into #fileInput
+        await fileInput.uploadFile(...materialized.filePaths);
 
-      // Give FileReader/DOM a brief moment to settle
-      await new Promise((r) => setTimeout(r, 400));
-      console.log(`[GeminiCanvas:${job.id}] Confirmed ${uploadedRefCount}/${expectedRefCount} reference image(s) attached inside tool (${lastBadgeText}).`);
+        // Explicitly dispatch change event in case headless shell doesn't fire it reliably
+        await frame.evaluate(() => {
+          const input = (document.getElementById("fileInput") || document.querySelector('input[type="file"]')) as HTMLInputElement | null;
+          if (input && input.files && input.files.length > 0) {
+            input.dispatchEvent(new Event("change", { bubbles: true }));
+          }
+        });
+
+        // Wait until the tool stages pending files and shows #confirmUploadBtn
+        const pendingDeadline = Date.now() + 8000;
+        let stagedReady = false;
+        while (Date.now() < pendingDeadline) {
+          const stateInfo = await frame.evaluate(() => {
+            const btn = (document.getElementById("confirmUploadBtn") ||
+              Array.from(document.querySelectorAll("button")).find((b) =>
+                (b.textContent || "").includes("رفع الملفات المحددة")
+              )) as HTMLButtonElement | null;
+            const pendingText = (document.getElementById("pendingFilesCount")?.textContent || "").trim();
+            const pendingItems = document.querySelectorAll("#pendingFilesList li").length;
+            return {
+              hasBtn: Boolean(btn),
+              pendingText,
+              pendingItems,
+            };
+          });
+          if (stateInfo.hasBtn && (stateInfo.pendingItems > 0 || stateInfo.pendingText.length > 0)) {
+            stagedReady = true;
+            break;
+          }
+          await new Promise((r) => setTimeout(r, 250));
+        }
+
+        // Click #confirmUploadBtn ("رفع الملفات المحددة") to move staged files into state.referenceImages
+        if (stagedReady) {
+          await frame.evaluate(() => {
+            const btn = (document.getElementById("confirmUploadBtn") ||
+              Array.from(document.querySelectorAll("button")).find((b) =>
+                (b.textContent || "").includes("رفع الملفات المحددة")
+              )) as HTMLButtonElement | null;
+            if (btn) {
+              btn.click();
+            }
+          });
+        }
+
+        // Wait until FileReader finishes loading all reference images into #refPreviewGrid / #refCountBadge
+        const confirmDeadline = Date.now() + 20_000;
+        let uploadedRefCount = 0;
+        let lastBadgeText = "";
+        while (Date.now() < confirmDeadline) {
+          const refState = await frame.evaluate(() => {
+            const imgs = document.querySelectorAll("#refPreviewGrid img").length;
+            const badgeText = (document.getElementById("refCountBadge")?.textContent || "").trim();
+            const match = badgeText.match(/\d+/);
+            const badgeNum = match ? Number(match[0]) : 0;
+            return { imgs, badgeText, badgeNum };
+          });
+          uploadedRefCount = Math.max(refState.imgs, refState.badgeNum);
+          lastBadgeText = refState.badgeText;
+          if (refState.imgs >= expectedRefCount || refState.badgeNum >= expectedRefCount) {
+            break;
+          }
+          await new Promise((r) => setTimeout(r, 300));
+        }
+
+        if (uploadedRefCount < expectedRefCount) {
+          throw new Error(
+            `لم تصل كل الصور المرجعية إلى أداة Gemini Canvas (${uploadedRefCount}/${expectedRefCount}${lastBadgeText ? ` - ${lastBadgeText}` : ""}). يرجى المحاولة مرة أخرى.`
+          );
+        }
+
+        // Give FileReader/DOM a brief moment to settle
+        await new Promise((r) => setTimeout(r, 400));
+        console.log(`[GeminiCanvas:${job.id}] Confirmed ${uploadedRefCount}/${expectedRefCount} reference image(s) attached inside tool (${lastBadgeText}).`);
+    
+      }
     }
 
     // 2. Select requested aspect ratio button inside the iframe
     const ratioMeta = GEMINI_CANVAS_ASPECT_RATIOS.find((r) => r.id === job.aspectRatio);
-    await frame.evaluate(
+    if (aiStudio) {
+      await frame.evaluate((ratioId: string) => {
+        const sel = Array.from(document.querySelectorAll("select")).find((el) =>
+          Array.from((el as HTMLSelectElement).options).some((o) => o.value === ratioId || (o.textContent || "").trim() === ratioId)
+        ) as HTMLSelectElement | undefined;
+        if (!sel) return;
+        const opt = Array.from(sel.options).find((o) => o.value === ratioId || (o.textContent || "").trim() === ratioId);
+        if (!opt) return;
+        const setter = Object.getOwnPropertyDescriptor(window.HTMLSelectElement.prototype, "value")?.set;
+        if (setter) setter.call(sel, opt.value);
+        else sel.value = opt.value;
+        sel.dispatchEvent(new Event("input", { bubbles: true }));
+        sel.dispatchEvent(new Event("change", { bubbles: true }));
+      }, job.aspectRatio);
+    } else await frame.evaluate(
       (ratioId: string, ratioLabel: string) => {
         const exactBtn = document.querySelector(`.ratio-btn[data-ratio="${ratioId}"]`) as HTMLButtonElement | null;
         if (exactBtn) {
@@ -1906,13 +2016,14 @@ async function runCanvasGenerationJob(
     // 5. Click the Generate 6 images button
     updateJob(job, {
       status: "generating",
-      statusMessage: "تم إرسال الطلب إلى Gemini — جاري توليد 6 صور متزامنة...",
+      statusMessage: `تم إرسال الطلب إلى Gemini — جاري توليد ${GEMINI_CANVAS_BATCH_SIZE} صور...`,
       slots: job.slots.map((s) => ({ ...s, status: "generating" })),
     });
 
     const clickedGenerate = await frame.evaluate(() => {
       const buttons = Array.from(document.querySelectorAll("button"));
       const btn =
+        buttons.find((b) => (b.textContent || "").trim() === "Generate") ||
         buttons.find((b) => (b.textContent || "").includes("إنشاء 6 صور")) ||
         buttons.find((b) => (b.textContent || "").includes("إنشاء"));
       if (!btn) return { ok: false, disabled: false, text: "" };
@@ -1927,7 +2038,7 @@ async function runCanvasGenerationJob(
       throw new Error(
         clickedGenerate.disabled
           ? "زر التوليد داخل الأداة معطل حالياً. تأكد من إدخال الوصف بشكل صحيح."
-          : "تعذر العثور على زر 'إنشاء 6 صور متزامنة الآن' داخل الأداة."
+          : "تعذر العثور على زر التوليد داخل الأداة."
       );
     }
 
@@ -2108,7 +2219,7 @@ async function runCanvasGenerationJob(
       finishedAt: new Date().toISOString(),
       statusMessage:
         finalStatus === "completed"
-          ? `اكتمل توليد ونشر جميع الصور الست (6/6) بنجاح.`
+          ? `اكتمل توليد ونشر جميع الصور (${GEMINI_CANVAS_BATCH_SIZE}/${GEMINI_CANVAS_BATCH_SIZE}) بنجاح.`
           : finalStatus === "partial"
             ? `اكتمل توليد ${capturedCount} من ${GEMINI_CANVAS_BATCH_SIZE} صور بنجاح.`
             : "لم يتمكن Gemini من توليد صور لهذا الطلب. تحقق من الكوكيز أو عدّل الوصف وحاول مجدداً.",

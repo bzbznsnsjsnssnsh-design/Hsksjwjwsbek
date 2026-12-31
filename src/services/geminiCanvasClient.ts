@@ -13,11 +13,6 @@ export const GEMINI_CANVAS_ASPECT_RATIOS: AspectRatioOption[] = [
   { id: "9:16", label: "ستوري", cssRatio: "9 / 16" },
   { id: "4:3", label: "أفقي", cssRatio: "4 / 3" },
   { id: "3:4", label: "عمودي", cssRatio: "3 / 4" },
-  { id: "21:9", label: "سينمائي", cssRatio: "21 / 9" },
-  { id: "3:2", label: "كاميرا", cssRatio: "3 / 2" },
-  { id: "2:3", label: "ملصق", cssRatio: "2 / 3" },
-  { id: "4:5", label: "منشور", cssRatio: "4 / 5" },
-  { id: "5:4", label: "لوحة", cssRatio: "5 / 4" },
 ];
 
 export interface GeminiCanvasConfig {
