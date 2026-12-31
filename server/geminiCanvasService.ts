@@ -1841,7 +1841,21 @@ async function findAiStudioToolFrame(page: Page, timeoutMs = 45_000): Promise<Fr
     }
     await new Promise((r) => setTimeout(r, 800));
   }
-  throw new Error("تعذر العثور على واجهة أداة Gemini Canvas داخل الصفحة. تأكد من صلاحية الرابط والكوكيز.");
+  // Collect what the page actually shows so a failure on the server can be diagnosed from logs.
+  let diag = "";
+  try {
+    const frameUrls = page.frames().map((f) => (f.url() || "").slice(0, 90));
+    const bodyText = await page
+      .evaluate(() => (document.body?.innerText || "").replace(/\s+/g, " ").slice(0, 240))
+      .catch(() => "");
+    diag = ` [url=${page.url().slice(0, 120)}; frames=${frameUrls.join(" , ")}; body=${bodyText}]`;
+    console.warn(`[GeminiCanvas] AI Studio tool frame not found${diag}`);
+  } catch {
+    // ignore diagnostics errors
+  }
+  throw new Error(
+    `تعذر العثور على واجهة أداة Gemini Canvas داخل الصفحة. تأكد من صلاحية الرابط والكوكيز.${diag}`
+  );
 }
 
 async function dismissAiStudioWelcome(frame: Frame): Promise<void> {
@@ -1903,7 +1917,7 @@ async function runCanvasGenerationJob(
     let frame: Awaited<ReturnType<typeof findToolIframe>>;
     try {
       if (aiStudio) {
-        frame = await findAiStudioToolFrame(page, 45_000);
+        frame = await findAiStudioToolFrame(page, 60_000);
         await dismissAiStudioWelcome(frame);
       } else {
         frame = await findToolIframe(page, 40_000);
