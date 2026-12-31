@@ -1307,7 +1307,7 @@ export async function testCanvasLogin(options?: {
     let iframeFound = false;
     try {
       if (aiStudio) {
-        await findAiStudioToolFrame(page, 40_000);
+        await findAiStudioToolFrame(page, 70_000, shareUrl);
       } else {
         await findToolIframe(page, 12_000);
       }
@@ -1832,11 +1832,38 @@ async function applyAiStudioToolSettings(
   }
 }
 
-async function findAiStudioToolFrame(page: Page, timeoutMs = 45_000): Promise<Frame> {
+async function findAiStudioToolFrame(
+  page: Page,
+  timeoutMs = 45_000,
+  targetUrl?: string
+): Promise<Frame> {
   const deadline = Date.now() + timeoutMs;
+  let redirectFixes = 0;
+  let offTargetSince = 0;
   while (Date.now() < deadline) {
     if (page.url().includes("accounts.google.com")) {
       throw new Error("انتهت صلاحية كوكيز Gemini أو تم تسجيل الخروج. يرجى تحديث الكوكيز من الإعدادات.");
+    }
+    // On some servers AI Studio sends the first visit to the Apps home (/apps?source=showcase)
+    // instead of the tool. Open the tool URL again (after a warm-up visit on the 2nd try).
+    if (targetUrl && page.url().includes("aistudio.google.com") && !page.url().includes("proactive_co_creator")) {
+      if (!offTargetSince) offTargetSince = Date.now();
+      if (Date.now() - offTargetSince > 5_000 && redirectFixes < 3) {
+        redirectFixes++;
+        offTargetSince = 0;
+        console.warn(`[GeminiCanvas] AI Studio redirected to ${page.url().slice(0, 100)}; reopening tool (try ${redirectFixes})`);
+        try {
+          if (redirectFixes === 2) {
+            await page.goto("https://aistudio.google.com/apps", { waitUntil: "domcontentloaded", timeout: 20_000 });
+            await new Promise((r) => setTimeout(r, 1500));
+          }
+          await page.goto(targetUrl, { waitUntil: "domcontentloaded", timeout: 25_000 });
+        } catch {
+          // keep polling
+        }
+      }
+    } else {
+      offTargetSince = 0;
     }
     const frame = page.frames().find((f) => f !== page.mainFrame() && f.url().includes(".run.app"));
     if (frame) {
@@ -1925,7 +1952,7 @@ async function runCanvasGenerationJob(
     let frame: Awaited<ReturnType<typeof findToolIframe>>;
     try {
       if (aiStudio) {
-        frame = await findAiStudioToolFrame(page, 60_000);
+        frame = await findAiStudioToolFrame(page, 75_000, job.shareUrl);
         await dismissAiStudioWelcome(frame);
       } else {
         frame = await findToolIframe(page, 40_000);
