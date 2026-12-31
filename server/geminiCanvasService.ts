@@ -40,6 +40,49 @@ export const GEMINI_CANVAS_ASPECT_RATIOS: AspectRatioOption[] = [
   { id: "3:4", label: "عمودي", cssRatio: "3 / 4" },
 ];
 
+export interface ToolOption {
+  id: string;
+  label: string;
+}
+
+// Settings exposed by the AI Studio tool itself (resolution select + "Model Settings" popover).
+export const GEMINI_CANVAS_RESOLUTIONS: ToolOption[] = [
+  { id: "512px", label: "512px (سريع)" },
+  { id: "1K", label: "1K (قياسية)" },
+  { id: "2K", label: "2K (عالية)" },
+  { id: "4K", label: "4K (أعلى جودة)" },
+];
+export const GEMINI_CANVAS_TOOL_MODELS: ToolOption[] = [
+  { id: "Nano Banana", label: "Nano Banana" },
+  { id: "Nano Banana 2", label: "Nano Banana 2" },
+  { id: "Nano Banana Pro", label: "Nano Banana Pro" },
+  { id: "Imagen 4", label: "Imagen 4" },
+];
+export const GEMINI_CANVAS_PROACTIVENESS: ToolOption[] = [
+  { id: "Low", label: "منخفضة (التزام صارم بالوصف)" },
+  { id: "Medium", label: "متوسطة (متوازنة)" },
+  { id: "High", label: "عالية (حرية إبداعية)" },
+];
+export const GEMINI_CANVAS_DEFAULT_RESOLUTION = "1K";
+export const GEMINI_CANVAS_DEFAULT_TOOL_MODEL = "Nano Banana";
+export const GEMINI_CANVAS_DEFAULT_PROACTIVENESS = "Low";
+
+function pickOption(list: ToolOption[], value: unknown, fallback: string): string {
+  return list.find((o) => o.id === value)?.id || fallback;
+}
+
+export function normalizeToolOptions(input: { resolution?: unknown; toolModel?: unknown; proactiveness?: unknown }): {
+  resolution: string;
+  toolModel: string;
+  proactiveness: string;
+} {
+  return {
+    resolution: pickOption(GEMINI_CANVAS_RESOLUTIONS, input.resolution, GEMINI_CANVAS_DEFAULT_RESOLUTION),
+    toolModel: pickOption(GEMINI_CANVAS_TOOL_MODELS, input.toolModel, GEMINI_CANVAS_DEFAULT_TOOL_MODEL),
+    proactiveness: pickOption(GEMINI_CANVAS_PROACTIVENESS, input.proactiveness, GEMINI_CANVAS_DEFAULT_PROACTIVENESS),
+  };
+}
+
 export interface GeminiCanvasConfig {
   shareUrl: string;
   updatedAt: string;
@@ -90,6 +133,9 @@ export interface GeminiCanvasJob {
   statusMessage: string;
   prompt: string;
   aspectRatio: string;
+  resolution?: string;
+  toolModel?: string;
+  proactiveness?: string;
   model: string;
   referenceCount: number;
   shareUrl: string;
@@ -1559,6 +1605,9 @@ function makeImgSignature(src: string): string {
 export function startCanvasGenerationJob(input: {
   prompt: string;
   aspectRatio?: string;
+  resolution?: string;
+  toolModel?: string;
+  proactiveness?: string;
   referenceImages?: ReferenceImageInput[];
   cookies?: string;
   shareUrl?: string;
@@ -1608,6 +1657,7 @@ export function startCanvasGenerationJob(input: {
       : "جاري تشغيل المتصفح الآمن وحقن جلسة Gemini...",
     prompt,
     aspectRatio: validRatio,
+    ...normalizeToolOptions(input),
     model: GEMINI_CANVAS_MODEL,
     referenceCount: refs.length,
     shareUrl,
@@ -1716,6 +1766,63 @@ function updateJob(job: GeminiCanvasJob, patch: Partial<GeminiCanvasJob>): void 
   Object.assign(job, patch, { updatedAt: new Date().toISOString() });
 }
 
+
+
+// Sets a <select> inside the tool by the visible text of one of its options.
+async function setToolSelect(
+  frame: Frame,
+  optionTextMatcher: { exact?: string; startsWith?: string }
+): Promise<boolean> {
+  return frame.evaluate((m: { exact?: string; startsWith?: string }) => {
+    // No named inner helpers here: tsx/esbuild injects __name(), which does not exist in the page.
+    for (const sel of Array.from(document.querySelectorAll("select")) as HTMLSelectElement[]) {
+      const opt = Array.from(sel.options).find((o) => {
+        const txt = (o.textContent || "").trim();
+        if (m.exact !== undefined) return txt === m.exact || o.value === m.exact;
+        if (m.startsWith !== undefined) return txt.startsWith(m.startsWith) || o.value.startsWith(m.startsWith);
+        return false;
+      });
+      if (!opt) continue;
+      const setter = Object.getOwnPropertyDescriptor(window.HTMLSelectElement.prototype, "value")?.set;
+      if (setter) setter.call(sel, opt.value);
+      else sel.value = opt.value;
+      sel.dispatchEvent(new Event("input", { bubbles: true }));
+      sel.dispatchEvent(new Event("change", { bubbles: true }));
+      return true;
+    }
+    return false;
+  }, optionTextMatcher);
+}
+
+async function applyAiStudioToolSettings(
+  frame: Frame,
+  page: Page,
+  opts: { resolution?: string; toolModel?: string; proactiveness?: string }
+): Promise<void> {
+  if (opts.resolution) {
+    await setToolSelect(frame, { exact: opts.resolution });
+    await new Promise((r) => setTimeout(r, 200));
+  }
+  if (opts.toolModel || opts.proactiveness) {
+    const opened = await frame.evaluate(() => {
+      const btn = document.querySelector('button[aria-label="Model Settings"]') as HTMLButtonElement | null;
+      if (!btn) return false;
+      btn.click();
+      return true;
+    });
+    if (opened) {
+      await new Promise((r) => setTimeout(r, 600));
+      if (opts.toolModel) await setToolSelect(frame, { exact: opts.toolModel });
+      if (opts.proactiveness) await setToolSelect(frame, { startsWith: opts.proactiveness });
+      await new Promise((r) => setTimeout(r, 300));
+      await frame.evaluate(() => {
+        const btn = document.querySelector('button[aria-label="Model Settings"]') as HTMLButtonElement | null;
+        btn?.click();
+      });
+      await new Promise((r) => setTimeout(r, 300));
+    }
+  }
+}
 
 async function findAiStudioToolFrame(page: Page, timeoutMs = 45_000): Promise<Frame> {
   const deadline = Date.now() + timeoutMs;
@@ -1954,6 +2061,13 @@ async function runCanvasGenerationJob(
         sel.dispatchEvent(new Event("input", { bubbles: true }));
         sel.dispatchEvent(new Event("change", { bubbles: true }));
       }, job.aspectRatio);
+      if (job.resolution || job.toolModel || job.proactiveness) {
+        await applyAiStudioToolSettings(frame, page, {
+          resolution: job.resolution,
+          toolModel: job.toolModel,
+          proactiveness: job.proactiveness,
+        });
+      }
     } else await frame.evaluate(
       (ratioId: string, ratioLabel: string) => {
         const exactBtn = document.querySelector(`.ratio-btn[data-ratio="${ratioId}"]`) as HTMLButtonElement | null;

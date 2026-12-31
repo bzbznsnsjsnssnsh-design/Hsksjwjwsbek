@@ -4,6 +4,9 @@ import {
   GEMINI_CANVAS_ASPECT_RATIOS,
   GEMINI_CANVAS_BATCH_COST_USD,
   GEMINI_CANVAS_BATCH_SIZE,
+  GEMINI_CANVAS_RESOLUTIONS,
+  GEMINI_CANVAS_TOOL_MODELS,
+  GEMINI_CANVAS_PROACTIVENESS,
   GEMINI_CANVAS_MODEL,
   clearCanvasHistory,
   deleteCanvasHistoryItem,
@@ -32,6 +35,9 @@ geminiCanvasRouter.get("/config", (_req, res) => {
       batchSize: GEMINI_CANVAS_BATCH_SIZE,
       batchCostUsd: GEMINI_CANVAS_BATCH_COST_USD,
       aspectRatios: GEMINI_CANVAS_ASPECT_RATIOS,
+      resolutions: GEMINI_CANVAS_RESOLUTIONS,
+      toolModels: GEMINI_CANVAS_TOOL_MODELS,
+      proactivenessLevels: GEMINI_CANVAS_PROACTIVENESS,
       cookies,
     });
   } catch (err: any) {
@@ -91,10 +97,13 @@ geminiCanvasRouter.post("/test-login", async (req, res) => {
 // POST /api/gemini-canvas/generate
 geminiCanvasRouter.post("/generate", (req, res) => {
   try {
-    const { prompt, aspectRatio, referenceImages, cookies, shareUrl } = req.body || {};
+    const { prompt, aspectRatio, resolution, toolModel, proactiveness, referenceImages, cookies, shareUrl } = req.body || {};
     const job = startCanvasGenerationJob({
       prompt: typeof prompt === "string" ? prompt : "",
       aspectRatio: typeof aspectRatio === "string" ? aspectRatio : "1:1",
+      resolution: typeof resolution === "string" ? resolution : undefined,
+      toolModel: typeof toolModel === "string" ? toolModel : undefined,
+      proactiveness: typeof proactiveness === "string" ? proactiveness : undefined,
       referenceImages: Array.isArray(referenceImages) ? referenceImages : [],
       cookies: typeof cookies === "string" && cookies.trim() ? cookies : undefined,
       shareUrl: typeof shareUrl === "string" && shareUrl.trim() ? shareUrl : undefined,

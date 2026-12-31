@@ -5,7 +5,7 @@ export interface AspectRatioOption {
 }
 
 export const GEMINI_CANVAS_DEFAULT_SHARE_URL =
-  "https://gemini.google.com/share/792165fbdab09c3f5edf66ca51054918?skid=e4ae2800-f413-47b6-8378-8ef35013dc0b";
+  "https://aistudio.google.com/apps/bundled/proactive_co_creator?original_referer=https:%2F%2Faistudio.google.com&showPreview=true&fullscreenApplet=true";
 
 export const GEMINI_CANVAS_ASPECT_RATIOS: AspectRatioOption[] = [
   { id: "1:1", label: "مربع", cssRatio: "1 / 1" },
@@ -255,6 +255,9 @@ export async function testGeminiCanvasLogin(payload?: {
 export async function startGeminiCanvasGeneration(payload: {
   prompt: string;
   aspectRatio: string;
+  resolution?: string;
+  toolModel?: string;
+  proactiveness?: string;
   referenceImages: CanvasReferencePayload[];
   cookies?: string;
   shareUrl?: string;
