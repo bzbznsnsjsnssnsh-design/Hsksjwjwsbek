@@ -254,6 +254,9 @@ export function startPublicGenerationApi(
   payload: {
     prompt: string;
     aspectRatio: string;
+    resolution?: string;
+    toolModel?: string;
+    proactiveness?: string;
     referenceImages: PublicReferencePayload[];
   }
 ): Promise<{ success: boolean; jobId: string; job: PublicJob }> {

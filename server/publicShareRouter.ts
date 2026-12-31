@@ -1,6 +1,12 @@
 import { Router, type Request, type Response, type NextFunction } from "express";
 import path from "node:path";
-import { GEMINI_CANVAS_ASPECT_RATIOS, saveSyncedGeminiCookies } from "./geminiCanvasService.ts";
+import {
+  GEMINI_CANVAS_ASPECT_RATIOS,
+  GEMINI_CANVAS_PROACTIVENESS,
+  GEMINI_CANVAS_RESOLUTIONS,
+  GEMINI_CANVAS_TOOL_MODELS,
+  saveSyncedGeminiCookies,
+} from "./geminiCanvasService.ts";
 import {
   clearPublicVisitorHistory,
   createOrEnsureShareLink,
@@ -177,6 +183,9 @@ publicShareRouter.get("/:token/status", requireActiveToken, (_req, res) => {
     success: true,
     active: true,
     aspectRatios: GEMINI_CANVAS_ASPECT_RATIOS,
+    resolutions: GEMINI_CANVAS_RESOLUTIONS,
+    toolModels: GEMINI_CANVAS_TOOL_MODELS,
+    proactivenessLevels: GEMINI_CANVAS_PROACTIVENESS,
   });
 });
 
@@ -189,6 +198,9 @@ publicShareRouter.post("/:token/session", requireActiveToken, (req: PublicReques
     success: true,
     visitorSession,
     aspectRatios: GEMINI_CANVAS_ASPECT_RATIOS,
+    resolutions: GEMINI_CANVAS_RESOLUTIONS,
+    toolModels: GEMINI_CANVAS_TOOL_MODELS,
+    proactivenessLevels: GEMINI_CANVAS_PROACTIVENESS,
   });
 });
 
@@ -198,7 +210,7 @@ publicShareRouter.post(
   requireVisitorSession,
   (req: PublicRequest, res) => {
     try {
-      const { prompt, aspectRatio, referenceImages } = req.body || {};
+      const { prompt, aspectRatio, resolution, toolModel, proactiveness, referenceImages } = req.body || {};
       const job = startPublicGeneration({
         token: req.shareToken!,
         tokenHash: req.shareTokenHash!,
@@ -206,6 +218,9 @@ publicShareRouter.post(
         ip: getClientIp(req),
         prompt: typeof prompt === "string" ? prompt : "",
         aspectRatio: typeof aspectRatio === "string" ? aspectRatio : "1:1",
+        resolution: typeof resolution === "string" ? resolution : undefined,
+        toolModel: typeof toolModel === "string" ? toolModel : undefined,
+        proactiveness: typeof proactiveness === "string" ? proactiveness : undefined,
         referenceImages: Array.isArray(referenceImages) ? referenceImages : [],
       });
       return res.status(202).json({

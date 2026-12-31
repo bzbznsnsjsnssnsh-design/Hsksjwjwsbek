@@ -1,3 +1,4 @@
+import ToolOptionsPanel, { loadToolOptions, saveToolOptions, type ToolOptionValues } from "./ToolOptionsPanel";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Sparkles,
@@ -143,6 +144,7 @@ export default function PublicImagesView({ shareToken }: PublicImagesViewProps) 
 
   const [prompt, setPrompt] = useState("");
   const [aspectRatio, setAspectRatio] = useState("1:1");
+  const [toolOptions, setToolOptions] = useState<ToolOptionValues>(() => loadToolOptions());
   const [references, setReferences] = useState<ReferenceItem[]>([]);
   const [isDragging, setIsDragging] = useState(false);
   const [copiedPrompt, setCopiedPrompt] = useState(false);
@@ -414,6 +416,9 @@ export default function PublicImagesView({ shareToken }: PublicImagesViewProps) 
       const res = await startPublicGenerationApi(shareToken, sessionId, {
         prompt: trimmedPrompt,
         aspectRatio,
+        resolution: toolOptions.resolution,
+        toolModel: toolOptions.toolModel,
+        proactiveness: toolOptions.proactiveness,
         referenceImages: references.map((r) => ({
           name: r.name,
           dataUrl: r.dataUrl,
@@ -748,7 +753,7 @@ export default function PublicImagesView({ shareToken }: PublicImagesViewProps) 
             </span>
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-5 lg:grid-cols-10 gap-2">
+          <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
             {aspectRatios.map((r) => {
               const selected = aspectRatio === r.id;
               return (
@@ -776,9 +781,18 @@ export default function PublicImagesView({ shareToken }: PublicImagesViewProps) 
             })}
           </div>
 
+          <ToolOptionsPanel
+            values={toolOptions}
+            onChange={(v) => {
+              setToolOptions(v);
+              saveToolOptions(v);
+            }}
+            disabled={isGenerating}
+          />
+
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pt-1">
             <p className="text-xs text-slate-400">
-              يتم إنشاء دفعة من 6 صور في كل طلب وعرضها كاملة بدون اقتصاص.
+              يتم إنشاء دفعة من 4 صور في كل طلب وعرضها كاملة بدون اقتصاص.
             </p>
             <button
               type="button"
@@ -814,12 +828,12 @@ export default function PublicImagesView({ shareToken }: PublicImagesViewProps) 
                 <p className="text-xs text-slate-400">
                   المقاس: <span className="font-mono text-slate-200">{activeJob.aspectRatio}</span>{" "}
                   • المكتملة:{" "}
-                  <span className="font-bold text-emerald-400">{activeJob.completedCount}/6</span>
+                  <span className="font-bold text-emerald-400">{activeJob.completedCount}/4</span>
                 </p>
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               {activeJob.slots.map((slot) => {
                 const completedIndex = activeJobCompletedEntries.findIndex(
                   (e) => e.imageUrl === slot.imageUrl
