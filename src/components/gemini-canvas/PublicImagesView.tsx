@@ -778,7 +778,7 @@ export default function PublicImagesView({ shareToken }: PublicImagesViewProps) 
 
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pt-1">
             <p className="text-xs text-slate-400">
-              يتم إنشاء دفعة من 6 صور في كل طلب وعرضها كاملة بدون اقتصاص.
+              يتم إنشاء دفعة من 4 صور في كل طلب وعرضها كاملة بدون اقتصاص.
             </p>
             <button
               type="button"
@@ -814,12 +814,12 @@ export default function PublicImagesView({ shareToken }: PublicImagesViewProps) 
                 <p className="text-xs text-slate-400">
                   المقاس: <span className="font-mono text-slate-200">{activeJob.aspectRatio}</span>{" "}
                   • المكتملة:{" "}
-                  <span className="font-bold text-emerald-400">{activeJob.completedCount}/6</span>
+                  <span className="font-bold text-emerald-400">{activeJob.completedCount}/4</span>
                 </p>
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               {activeJob.slots.map((slot) => {
                 const completedIndex = activeJobCompletedEntries.findIndex(
                   (e) => e.imageUrl === slot.imageUrl

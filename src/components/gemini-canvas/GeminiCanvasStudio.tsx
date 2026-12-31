@@ -363,7 +363,7 @@ export default function GeminiCanvasStudio({ onNavigateToSettings }: GeminiCanva
             setErrorBanner(updated.error || updated.statusMessage || "فشل توليد الصور.");
           } else {
             showTempNotice(
-              `تم استلام ونشر ${updated.completedCount} من 6 صور حقيقية بنجاح.`
+              `تم استلام ونشر ${updated.completedCount} من ${updated.slots.length} صور حقيقية بنجاح.`
             );
           }
         }
@@ -508,7 +508,7 @@ export default function GeminiCanvasStudio({ onNavigateToSettings }: GeminiCanva
                 استوديو الإبداع الذكي
               </h1>
               <p className="text-xs sm:text-sm text-slate-400">
-                توليد 6 صور متزامنة ونشرها مباشرة عبر أداة Gemini Canvas المرتبطة بكوكيز حسابك
+                توليد 4 صور ونشرها مباشرة عبر أداة Gemini Canvas المرتبطة بكوكيز حسابك
               </p>
             </div>
           </div>
@@ -909,7 +909,7 @@ export default function GeminiCanvasStudio({ onNavigateToSettings }: GeminiCanva
       {/* Primary Generate Action */}
       <section className="rounded-2xl border border-slate-800 bg-slate-900/80 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div className="space-y-1">
-          <p className="text-sm font-bold text-white">جاهز لإنشاء دفعة من 6 صور متزامنة</p>
+          <p className="text-sm font-bold text-white">جاهز لإنشاء دفعة من 4 صور</p>
           <p className="text-xs text-slate-400">
             البعد: <span className="text-slate-200 font-mono">{aspectRatio}</span>
             <span className="mx-2 text-slate-600">•</span>
@@ -928,12 +928,12 @@ export default function GeminiCanvasStudio({ onNavigateToSettings }: GeminiCanva
           {isGenerating ? (
             <>
               <Loader2 className="h-5 w-5 animate-spin" />
-              <span>جاري إنشاء 6 صور متزامنة...</span>
+              <span>جاري إنشاء 4 صور...</span>
             </>
           ) : (
             <>
               <Sparkles className="h-5 w-5" />
-              <span>إنشاء 6 صور متزامنة الآن</span>
+              <span>إنشاء 4 صور الآن</span>
             </>
           )}
         </button>
@@ -946,7 +946,7 @@ export default function GeminiCanvasStudio({ onNavigateToSettings }: GeminiCanva
             <div className="space-y-0.5">
               <h2 className="text-sm sm:text-base font-bold text-white flex items-center gap-2">
                 {isGenerating && <Loader2 className="h-4 w-4 animate-spin text-emerald-400" />}
-                <span>الدفعة الحالية ({activeJob.completedCount}/6 صور)</span>
+                <span>الدفعة الحالية ({activeJob.completedCount}/4 صور)</span>
               </h2>
               <p className="text-xs text-slate-400">{activeJob.statusMessage}</p>
             </div>
@@ -962,7 +962,7 @@ export default function GeminiCanvasStudio({ onNavigateToSettings }: GeminiCanva
             />
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {activeJob.slots.map((slot) => {
               const completedBatchEntries: PreviewEntry[] = activeJob.slots
                 .filter((s) => s.status === "completed" && s.imageUrl)
@@ -1227,7 +1227,7 @@ export default function GeminiCanvasStudio({ onNavigateToSettings }: GeminiCanva
                 <span className="font-mono text-white text-xs">{modelName}</span>
               </div>
               <div className="flex items-center justify-between rounded-xl bg-slate-950 px-3.5 py-2.5 border border-slate-800">
-                <span className="text-slate-400">تكلفة الدفعة (6 صور متزامنة)</span>
+                <span className="text-slate-400">تكلفة الدفعة (4 صور)</span>
                 <span className="font-mono font-bold text-emerald-400">${batchCostUsd.toFixed(3)}</span>
               </div>
               <div className="flex items-center justify-between rounded-xl bg-slate-950 px-3.5 py-2.5 border border-slate-800">
