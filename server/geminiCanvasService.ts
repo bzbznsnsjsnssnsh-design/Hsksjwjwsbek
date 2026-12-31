@@ -1296,13 +1296,21 @@ export async function testCanvasLogin(options?: {
 
   const browserRef: { current: Browser | null } = { current: null };
   const runCheck = async () => {
-    const page = await openAndNavigateWithRetry(browserRef, cookiesRaw, shareUrl, 22_000);
+    const page = await openAndNavigateWithRetry(browserRef, cookiesRaw, shareUrl, 30_000);
     await new Promise((r) => setTimeout(r, 1200));
 
-    const account = await extractAccountStatus(page);
+    const aiStudio = isAiStudioToolUrl(shareUrl);
+    const onLoginPage = page.url().includes("accounts.google.com");
+    const account = aiStudio
+      ? { loggedIn: !onLoginPage, email: null as string | null, hasSignInButton: onLoginPage }
+      : await extractAccountStatus(page);
     let iframeFound = false;
     try {
-      await findToolIframe(page, 12_000);
+      if (aiStudio) {
+        await findAiStudioToolFrame(page, 40_000);
+      } else {
+        await findToolIframe(page, 12_000);
+      }
       iframeFound = true;
     } catch {
       iframeFound = false;
