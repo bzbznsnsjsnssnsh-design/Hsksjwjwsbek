@@ -1,3 +1,4 @@
+import ToolOptionsPanel, { loadToolOptions, saveToolOptions, type ToolOptionValues } from "./ToolOptionsPanel";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Sparkles,
@@ -117,6 +118,7 @@ export default function GeminiCanvasStudio({ onNavigateToSettings }: GeminiCanva
       return "1:1";
     }
   });
+  const [toolOptions, setToolOptions] = useState<ToolOptionValues>(() => loadToolOptions());
   const [references, setReferences] = useState<ReferenceItem[]>([]);
   const [isDragging, setIsDragging] = useState(false);
 
@@ -400,6 +402,9 @@ export default function GeminiCanvasStudio({ onNavigateToSettings }: GeminiCanva
       const res = await startGeminiCanvasGeneration({
         prompt: trimmed,
         aspectRatio,
+        resolution: toolOptions.resolution,
+        toolModel: toolOptions.toolModel,
+        proactiveness: toolOptions.proactiveness,
         referenceImages: references.map((r) => ({
           name: r.name,
           dataUrl: r.dataUrl,
@@ -526,15 +531,6 @@ export default function GeminiCanvasStudio({ onNavigateToSettings }: GeminiCanva
 
           <button
             type="button"
-            onClick={() => setShowCostModal(true)}
-            className="min-h-[40px] flex items-center gap-2 rounded-xl border border-slate-700/80 bg-slate-900 px-3.5 py-2 text-xs sm:text-sm font-semibold text-slate-200 hover:border-emerald-500/50 hover:text-white transition cursor-pointer whitespace-nowrap"
-          >
-            <ReceiptText className="h-4 w-4 text-emerald-400" />
-            <span>عرض الخصومات</span>
-          </button>
-
-          <button
-            type="button"
             onClick={handleTestLogin}
             disabled={isTestingLogin}
             className="min-h-[40px] flex items-center gap-2 rounded-xl border border-slate-700/80 bg-slate-900 px-3.5 py-2 text-xs sm:text-sm font-semibold text-slate-200 hover:border-teal-500/50 hover:text-white transition disabled:opacity-60 cursor-pointer whitespace-nowrap"
@@ -599,17 +595,11 @@ export default function GeminiCanvasStudio({ onNavigateToSettings }: GeminiCanva
           <span>
             النموذج: <span className="font-mono text-slate-200">{modelName}</span>
           </span>
-          <span className="text-slate-500 hidden sm:inline">|</span>
-          <span className="hidden sm:inline">
-            التكلفة للدفعة: <span className="font-mono text-emerald-400">${batchCostUsd.toFixed(3)}</span>
-          </span>
         </div>
 
         <div className="flex items-center gap-2 text-slate-400">
           <span className="hidden md:inline">إجمالي السجل:</span>
           <span className="font-bold text-white">{historyItems.length} صورة</span>
-          <span className="text-slate-600">•</span>
-          <span className="font-mono text-emerald-400">${totalCostUsd.toFixed(3)}</span>
         </div>
       </div>
 
@@ -870,14 +860,14 @@ export default function GeminiCanvasStudio({ onNavigateToSettings }: GeminiCanva
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="text-sm sm:text-base font-bold text-white">الأبعاد ونسبة العرض إلى الارتفاع</h2>
-            <p className="text-xs text-slate-400">جميع الأبعاد العشرة المتوفرة داخل أداة Gemini Canvas</p>
+            <p className="text-xs text-slate-400">الأبعاد المدعومة داخل الأداة</p>
           </div>
           <span className="text-xs text-emerald-300 font-semibold font-mono">
             المختار: {aspectRatio}
           </span>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-5 lg:grid-cols-10 gap-2">
+        <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
           {GEMINI_CANVAS_ASPECT_RATIOS.map((ratio) => {
             const isSelected = aspectRatio === ratio.id;
             return (
@@ -906,6 +896,15 @@ export default function GeminiCanvasStudio({ onNavigateToSettings }: GeminiCanva
         </div>
       </section>
 
+      <ToolOptionsPanel
+        values={toolOptions}
+        onChange={(v) => {
+          setToolOptions(v);
+          saveToolOptions(v);
+        }}
+        disabled={isGenerating}
+      />
+
       {/* Primary Generate Action */}
       <section className="rounded-2xl border border-slate-800 bg-slate-900/80 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div className="space-y-1">
@@ -915,7 +914,9 @@ export default function GeminiCanvasStudio({ onNavigateToSettings }: GeminiCanva
             <span className="mx-2 text-slate-600">•</span>
             المراجع: <span className="text-slate-200 font-mono">{references.length}</span>
             <span className="mx-2 text-slate-600">•</span>
-            التكلفة التقديرية: <span className="text-emerald-400 font-mono">${batchCostUsd.toFixed(3)}</span>
+            الجودة: <span className="text-slate-200 font-mono">{toolOptions.resolution}</span>
+            <span className="mx-2 text-slate-600">•</span>
+            النموذج: <span className="text-slate-200 font-mono">{toolOptions.toolModel}</span>
           </p>
         </div>
 
@@ -1193,60 +1194,6 @@ export default function GeminiCanvasStudio({ onNavigateToSettings }: GeminiCanva
             <div className="border-t border-slate-800 px-4 py-2.5 text-xs text-slate-300 leading-relaxed max-h-24 overflow-y-auto">
               {lightboxItem.prompt}
             </div>
-          </div>
-        </div>
-      )}
-
-      {/* Cost / Discounts Breakdown Modal */}
-      {showCostModal && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm"
-          onClick={() => setShowCostModal(false)}
-        >
-          <div
-            className="w-full max-w-md rounded-2xl border border-slate-700 bg-slate-900 p-5 space-y-4"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-              <h3 className="text-base font-extrabold text-white flex items-center gap-2">
-                <ReceiptText className="h-5 w-5 text-emerald-400" />
-                <span>عرض الخصومات وتفاصيل التكلفة</span>
-              </h3>
-              <button
-                type="button"
-                onClick={() => setShowCostModal(false)}
-                className="text-slate-400 hover:text-white cursor-pointer"
-              >
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-
-            <div className="space-y-2.5 text-sm">
-              <div className="flex items-center justify-between rounded-xl bg-slate-950 px-3.5 py-2.5 border border-slate-800">
-                <span className="text-slate-400">النموذج</span>
-                <span className="font-mono text-white text-xs">{modelName}</span>
-              </div>
-              <div className="flex items-center justify-between rounded-xl bg-slate-950 px-3.5 py-2.5 border border-slate-800">
-                <span className="text-slate-400">تكلفة الدفعة (4 صور)</span>
-                <span className="font-mono font-bold text-emerald-400">${batchCostUsd.toFixed(3)}</span>
-              </div>
-              <div className="flex items-center justify-between rounded-xl bg-slate-950 px-3.5 py-2.5 border border-slate-800">
-                <span className="text-slate-400">تكلفة الصورة الواحدة</span>
-                <span className="font-mono text-slate-200">${(batchCostUsd / 6).toFixed(4)}</span>
-              </div>
-              <div className="flex items-center justify-between rounded-xl bg-slate-950 px-3.5 py-2.5 border border-slate-800">
-                <span className="text-slate-400">عدد الصور المنشأة في المعرض</span>
-                <span className="font-mono text-white">{historyItems.length} صورة ({totalBatches} دفعات)</span>
-              </div>
-              <div className="flex items-center justify-between rounded-xl bg-emerald-500/10 px-3.5 py-3 border border-emerald-500/30">
-                <span className="font-bold text-emerald-200">الإجمالي التقديري</span>
-                <span className="font-mono text-lg font-extrabold text-emerald-300">${totalCostUsd.toFixed(3)}</span>
-              </div>
-            </div>
-
-            <p className="text-[11px] text-slate-400 leading-relaxed">
-              تُعرض هذه الأرقام للمطابقة مع جدول الأسعار والخصومات داخل أداة Gemini Canvas نفسها، بينما يتم التنفيذ الفعلي عبر كوكيز حسابك المرتبطة في الإعدادات.
-            </p>
           </div>
         </div>
       )}

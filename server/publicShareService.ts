@@ -437,6 +437,9 @@ export function startPublicGeneration(input: {
   ip: string;
   prompt: string;
   aspectRatio?: string;
+  resolution?: string;
+  toolModel?: string;
+  proactiveness?: string;
   referenceImages?: ReferenceImageInput[];
 }): SanitizedPublicJob {
   const prompt = (input.prompt || "").trim();
@@ -485,6 +488,9 @@ export function startPublicGeneration(input: {
   const job = startCanvasGenerationJob({
     prompt,
     aspectRatio: safeRatio,
+    resolution: input.resolution,
+    toolModel: input.toolModel,
+    proactiveness: input.proactiveness,
     referenceImages: rawRefs,
     publicScope: {
       shareTokenHash: input.tokenHash,
